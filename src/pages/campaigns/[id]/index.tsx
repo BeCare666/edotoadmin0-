@@ -118,13 +118,21 @@ export default function CampaignDetailPage() {
           <p className="px-4 pb-4 text-sm text-body">Aucun sponsor.</p>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="border-y border-border-200 text-xs uppercase tracking-wider text-body"><tr><th className={th}>Sponsor</th><th className={th}>E-mail</th><th className={th}>Montant</th></tr></thead>
+            <thead className="border-y border-border-200 text-xs uppercase tracking-wider text-body"><tr><th className={th}>Sponsor</th><th className={th}>E-mail</th><th className={th}>Montant</th><th className={th}>Sur le site</th></tr></thead>
             <tbody>
-              {c.sponsors.map((s: any) => (
-                <tr key={`${s.sponsor_id}-${s.email}`} className="border-b border-border-200 last:border-0">
-                  <td className={td}>{s.name}</td><td className={td}>{s.email}</td><td className={td}>{fcfa(s.amount)}</td>
-                </tr>
-              ))}
+              {c.sponsors.map((s: any) => {
+                // Ordre public (01/12/2026) : sponsors affichés, par montant décroissant puis par nom ; montant jamais montré
+                const shown = c.sponsors
+                  .filter((x: any) => x.show_publicly && x.sponsor_id)
+                  .sort((a: any, b: any) => b.amount - a.amount || String(a.name).localeCompare(String(b.name), 'fr'));
+                const rank = shown.findIndex((x: any) => x.sponsor_id === s.sponsor_id);
+                return (
+                  <tr key={`${s.sponsor_id}-${s.email}`} className="border-b border-border-200 last:border-0">
+                    <td className={td}>{s.name}</td><td className={td}>{s.email}</td><td className={td}>{fcfa(s.amount)}</td>
+                    <td className={td}>{rank >= 0 ? `Affiché en position ${rank + 1}` : <span className="text-body">Masqué</span>}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

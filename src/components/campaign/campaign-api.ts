@@ -56,6 +56,18 @@ export async function apiCall(path: string, init: RequestInit = {}) {
   return data;
 }
 
+// Envoi d'un fichier (FormData, sans Content-Type : le navigateur pose la limite multipart), 01/12/2026
+export async function apiUpload(path: string, form: FormData) {
+  const res = await sendWithStepUp(path, { method: 'POST', body: form }, false);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(
+      Array.isArray(data?.message) ? data.message.join(', ') : data?.message || 'Erreur serveur',
+    );
+  }
+  return data;
+}
+
 // Téléchargement d'un fichier Excel (route protégée : le jeton passe dans l'en-tête)
 export async function downloadFile(path: string, fallbackName: string) {
   const res = await sendWithStepUp(path, {}, false);

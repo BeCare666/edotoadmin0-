@@ -6,7 +6,7 @@ import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
 import { adminOnly } from '@/utils/auth-utils';
-import { apiCall } from '@/components/campaign/campaign-api';
+import { apiCall, apiUpload } from '@/components/campaign/campaign-api';
 
 interface SponsorRow {
   id: number;
@@ -23,7 +23,12 @@ interface SponsorRow {
   self_registered: boolean;
   proposals_count: number;
   proposals_pending: number;
+  // Nom et logo sur les campagnes publiques (01/12/2026)
+  logo_url: string | null;
+  show_publicly: boolean;
 }
+
+const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const STATUS: Record<SponsorRow['account_status'], { label: string; className: string }> = {
   not_invited: { label: 'Non invité', className: 'bg-gray-100 text-gray-700' },
@@ -37,7 +42,7 @@ export default function SponsorsPage() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
-  const [values, setValues] = useState<FilterValues>({ account_status: '', campaigns: '', expired: '', origin: '' });
+  const [values, setValues] = useState<FilterValues>({ account_status: '', campaigns: '', expired: '', origin: '', visible: '' });
   const [sort, setSort] = useState('name');
 
   const load = useCallback(async () => {
@@ -66,6 +71,50 @@ export default function SponsorsPage() {
     }
   };
 
+  // Nom et logo sur les campagnes publiques (01/12/2026) : logo envoyé par l'équipe, même pour un sponsor sans compte
+  const uploadLogo = async (s: SponsorRow, file?: File) => {
+    if (!file) return;
+    if (!LOGO_TYPES.includes(file.type)) return toast.error('Format non accepté : choisissez un logo JPEG, PNG ou WebP.');
+    setBusyId(s.id);
+    try {
+      const form = new FormData();
+      form.append('logo', file);
+      const res = await apiUpload(`admin/sponsors/${s.id}/logo`, form);
+      toast.success(res.message);
+      await load();
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const removeLogo = async (s: SponsorRow) => {
+    setBusyId(s.id);
+    try {
+      const res = await apiCall(`admin/sponsors/${s.id}/logo`, { method: 'DELETE' });
+      toast.success(res.message);
+      await load();
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const toggleVisibility = async (s: SponsorRow) => {
+    setBusyId(s.id);
+    try {
+      const res = await apiCall(`admin/sponsors/${s.id}/visibility`, { method: 'PATCH', body: JSON.stringify({ show_publicly: !s.show_publicly }) });
+      toast.success(res.message);
+      await load();
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   // Filtres sur les données réelles de la liste (non paginée)
   const all = rows ?? [];
   const count = (pred: (s: SponsorRow) => boolean) => all.filter(pred).length;
@@ -76,7 +125,8 @@ export default function SponsorsPage() {
       (!values.account_status || s.account_status === values.account_status) &&
       (!values.campaigns || (values.campaigns === 'with' ? s.campaigns_count > 0 : s.campaigns_count === 0)) &&
       (!values.expired || (s.account_status === 'invited' && s.invitation_expired)) &&
-      (!values.origin || (values.origin === 'self' ? s.self_registered : !s.self_registered)),
+      (!values.origin || (values.origin === 'self' ? s.self_registered : !s.self_registered)) &&
+      (!values.visible || (values.visible === 'shown' ? s.show_publicly : !s.show_publicly)),
     );
     return [...out].sort((a, b) => (sort === 'campaigns' ? b.campaigns_count - a.campaigns_count : sort === 'proposals' ? b.proposals_pending - a.proposals_pending || b.proposals_count - a.proposals_count : a.name.localeCompare(b.name, 'fr')));
   }, [all, search, values, sort]);
@@ -88,6 +138,10 @@ export default function SponsorsPage() {
     { type: 'chips', key: 'origin', label: 'Origine', options: [
       { value: 'self', label: 'Inscrits en ligne', count: count((s) => s.self_registered) },
       { value: 'admin', label: 'Ajoutés par l’équipe', count: count((s) => !s.self_registered) },
+    ] },
+    { type: 'chips', key: 'visible', label: 'Sur les campagnes', options: [
+      { value: 'shown', label: 'Nom et logo affichés', count: count((s) => s.show_publicly) },
+      { value: 'hidden', label: 'Masqués', count: count((s) => !s.show_publicly) },
     ] },
     { type: 'chips', key: 'expired', label: 'Invitation', options: [
       { value: '1', label: 'Lien expiré', count: count((s) => s.account_status === 'invited' && s.invitation_expired) },
@@ -116,7 +170,7 @@ export default function SponsorsPage() {
         filters={filters}
         values={values}
         onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
-        onReset={() => { setValues({ account_status: '', campaigns: '', expired: '', origin: '' }); setSearch(''); setSort('name'); }}
+        onReset={() => { setValues({ account_status: '', campaigns: '', expired: '', origin: '', visible: '' }); setSearch(''); setSort('name'); }}
         sort={{ value: sort, options: [{ value: 'name', label: 'Nom A → Z' }, { value: 'campaigns', label: 'Plus de campagnes' }, { value: 'proposals', label: 'Demandes en attente' }], onChange: setSort }}
         resultLabel={rows ? `${visible.length} sponsor${visible.length > 1 ? 's' : ''}` : 'Chargement…'}
       />
@@ -130,12 +184,13 @@ export default function SponsorsPage() {
         ) : visible.length === 0 ? (
           <p className="p-10 text-center text-sm text-body">Aucun sponsor ne correspond à ces filtres.</p>
         ) : (
-          <table className="w-full min-w-[900px] text-left text-sm">
+          <table className="w-full min-w-[1100px] text-left text-sm">
             <thead className="border-b border-border-200 text-xs uppercase tracking-wider text-body">
               <tr>
                 <th className="px-6 py-4 font-medium">Sponsor</th>
                 <th className="px-6 py-4 font-medium">Campagnes</th>
                 <th className="px-6 py-4 font-medium">Demandes</th>
+                <th className="px-6 py-4 font-medium">Sur les campagnes</th>
                 <th className="px-6 py-4 font-medium">Espace sponsor</th>
                 <th className="px-6 py-4 text-right font-medium">Action</th>
               </tr>
@@ -158,6 +213,31 @@ export default function SponsorsPage() {
                           {s.proposals_count}{s.proposals_pending > 0 && <span className="ms-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">{s.proposals_pending} en attente</span>}
                         </Link>
                       )}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-20 shrink-0 items-center justify-center rounded border border-border-200 bg-gray-50">
+                          {s.logo_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={s.logo_url} alt={`Logo ${s.name}`} className="max-h-8 max-w-[72px] object-contain" />
+                          ) : (
+                            <span className="text-[11px] text-body">Aucun logo</span>
+                          )}
+                        </div>
+                        <div className="flex flex-col items-start gap-1 text-xs">
+                          <label className={`cursor-pointer text-heading hover:text-accent ${busyId === s.id ? 'pointer-events-none opacity-50' : ''}`}>
+                            {s.logo_url ? 'Remplacer le logo' : 'Ajouter un logo'}
+                            <input type="file" accept={LOGO_TYPES.join(',')} className="hidden" onChange={(e) => { uploadLogo(s, e.target.files?.[0]); e.target.value = ''; }} />
+                          </label>
+                          {s.logo_url && (
+                            <button type="button" onClick={() => removeLogo(s)} disabled={busyId === s.id} className="text-body hover:text-red-600 disabled:opacity-50">Retirer le logo</button>
+                          )}
+                        </div>
+                      </div>
+                      <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-heading">
+                        <input type="checkbox" checked={s.show_publicly} disabled={busyId === s.id} onChange={() => toggleVisibility(s)} />
+                        Nom et logo affichés
+                      </label>
                     </td>
                     <td className="px-6 py-4">
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${st.className}`}>{st.label}</span>
