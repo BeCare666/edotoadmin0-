@@ -17,7 +17,8 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://flagcdn.com https://tiles.openfreemap.org https://*.tile.openstreetmap.org",
+  // edotofamily.com : aperçu des images d'origine du hero (Paramètres → Image d'accueil, 02/12/2026)
+  "img-src 'self' data: blob: https://res.cloudinary.com https://edotofamily.com https://flagcdn.com https://tiles.openfreemap.org https://*.tile.openstreetmap.org",
   "connect-src 'self' https://edotofamily.onrender.com https://tiles.openfreemap.org",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",

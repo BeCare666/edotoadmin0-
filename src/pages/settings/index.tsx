@@ -11,6 +11,7 @@ import { apiCall } from '@/components/campaign/campaign-api';
 import { Routes } from '@/config/routes';
 import { SITE_FONTS } from '@/utils/site-font';
 import SiteInfoForm from '@/components/settings-hub/site-info-form';
+import SiteHeroForm from '@/components/settings-hub/site-hero-form';
 import AdvancedSettings from '@/components/settings-hub/advanced-settings';
 
 // Paramètres du super admin (02/11/2026, rapports/PROPOSITION_PARAMETRES_SUPER_ADMIN.md) :
@@ -65,6 +66,8 @@ function SimpleSettings() {
           href={Routes.commissions ?? '/commissions'}
         />
       </div>
+      {/* Image du hero de l'accueil, ordinateur et téléphone (02/12/2026) */}
+      <SiteHeroForm />
       <SiteInfoForm />
     </div>
   );
