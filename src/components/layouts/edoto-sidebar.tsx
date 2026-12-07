@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { useRouter } from 'next/router';
 import Image from 'next/image';
 import Link from '@/components/ui/link';
 import cn from 'classnames';
@@ -16,6 +18,7 @@ import {
 } from '@/components/icons/edoto-nav-icons';
 import emblem from '../../../public/logo/edoto-emblem.png';
 import UserAvatar from '@/components/common/user-avatar';
+import { cleanPath, revealActiveItem } from '@/utils/active-menu';
 
 // Largeurs communes (barre latérale, en-tête, contenu) — même cadre que le dashboard des points de retrait
 export const SIDEBAR_WIDE = 'lg:w-72';
@@ -80,6 +83,14 @@ export function EdotoSidebarPanel({
   const { toggle } = useCollapsed();
   const c = collapsed;
   const shopUrl = process.env.NEXT_PUBLIC_SHOP_URL;
+  // L'entrée de la page ouverte reste visible (07/12/2026) : le menu défile jusqu'à elle à chaque changement de page.
+  // Second passage après l'ouverture animée d'un sous-menu (0,35 s).
+  const menuRef = useRef<HTMLDivElement>(null);
+  const path = cleanPath(useRouter().asPath);
+  useEffect(() => {
+    const timers = [50, 450].map((ms) => window.setTimeout(() => revealActiveItem(menuRef.current), ms));
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [path, collapsed]);
 
   return (
     <div className="flex h-full flex-col bg-white text-[#3D3934]">
@@ -117,7 +128,7 @@ export function EdotoSidebarPanel({
         )}
       </div>
 
-      <div className="edoto-sidebar-scroll min-h-0 flex-1">
+      <div ref={menuRef} className="edoto-sidebar-scroll min-h-0 flex-1">
         <Scrollbar
           className="h-full w-full"
           options={{ scrollbars: { autoHide: 'leave' }, overflow: { x: 'hidden' } }}

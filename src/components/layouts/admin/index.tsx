@@ -8,6 +8,7 @@ import SidebarItem from '@/components/layouts/navigation/sidebar-item';
 import { useRouter } from 'next/router';
 import { useAtom } from 'jotai';
 import cn from 'classnames';
+import { useActiveMenu } from '@/utils/active-menu';
 import EdotoSidebar, { useShellOffsets } from '@/components/layouts/edoto-sidebar';
 import { useWindowSize } from '@/utils/use-window-size';
 import { RESPONSIVE_WIDTH } from '@/utils/constants';
@@ -68,6 +69,7 @@ const SideBarGroup = () => {
   const [miniSidebar, _] = useAtom(miniSidebarInitialValue);
   const menuItems: MenuItemsProps = siteSettings?.sidebarLinks?.admin;
   const menuKeys = Object.keys(menuItems);
+  const { section } = useActiveMenu();
   const { width } = useWindowSize();
 
   return (
@@ -81,8 +83,10 @@ const SideBarGroup = () => {
           key={index}
         >
           <div
+            data-nav-section={menu === section ? 'active' : undefined}
             className={cn(
-              'px-3 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#A8A29A]',
+              'px-3 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em]',
+              menu === section ? 'text-[#C2185B]' : 'text-[#A8A29A]',
               miniSidebar && width >= RESPONSIVE_WIDTH ? 'hidden' : '',
             )}
           >

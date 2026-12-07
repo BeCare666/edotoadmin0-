@@ -10,6 +10,7 @@ import Footer from '@/components/layouts/footer/footer-bar';
 import { useSettingsQuery } from '@/data/settings';
 import { useAtom } from 'jotai';
 import cn from 'classnames';
+import { useActiveMenu } from '@/utils/active-menu';
 import EdotoSidebar, { useShellOffsets } from '@/components/layouts/edoto-sidebar';
 import { useWindowSize } from '@/utils/use-window-size';
 import { RESPONSIVE_WIDTH } from '@/utils/constants';
@@ -118,6 +119,7 @@ const SideBarGroup = () => {
       ? (siteSettings?.sidebarLinks as any)?.staff
       : siteSettings?.sidebarLinks?.shop;
   const menuKeys = Object.keys(menuItems);
+  const { section } = useActiveMenu();
   const { width } = useWindowSize();
   const { t } = useTranslation();
 
@@ -132,8 +134,10 @@ const SideBarGroup = () => {
           key={index}
         >
           <div
+            data-nav-section={menu === section ? 'active' : undefined}
             className={cn(
-              'px-4 pb-2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#8A837A]',
+              'px-4 pb-2 text-[10px] font-medium uppercase tracking-[0.22em]',
+              menu === section ? 'text-[#C2185B]' : 'text-[#8A837A]',
               miniSidebar && width >= RESPONSIVE_WIDTH ? 'hidden' : '',
             )}
           >

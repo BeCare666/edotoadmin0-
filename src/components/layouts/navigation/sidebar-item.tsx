@@ -6,12 +6,13 @@ import { useRouter } from 'next/router';
 import cn from 'classnames';
 import { useTranslation } from 'next-i18next';
 import { ChevronRight } from '@/components/icons/chevron-right';
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getAuthCredentials, hasAccess } from '@/utils/auth-utils';
 import AdvancePopover from '@/components/ui/advance-popover';
 import { useWindowSize } from '@/utils/use-window-size';
 import { RESPONSIVE_WIDTH } from '@/utils/constants';
+import { containsHref, useActiveMenu } from '@/utils/active-menu';
 
 function getItemHref(item: any, shop: any): string {
   if (typeof item?.href === 'function') {
@@ -39,8 +40,8 @@ function SidebarShortItem({
   const { closeSidebar } = useUI();
   const [dropdown, setDropdown] = useState(false);
   const { t } = useTranslation();
-  const router = useRouter();
-  const sanitizedPath = router.asPath.split('#')[0].split('?')[0];
+  const { href: activeHref } = useActiveMenu();
+  const groupActive = containsHref(childMenu, activeHref, shop);
   return (
     <AdvancePopover
       onMouseEnter={() => setDropdown(true)}
@@ -62,7 +63,7 @@ function SidebarShortItem({
                   }}
                   className={cn(
                     'relative flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-sm text-start transition-colors',
-                    sanitizedPath === itemHref
+                    activeHref === itemHref
                       ? 'bg-[#FBEEF3] font-medium text-[#C2185B]'
                       : 'text-[#3D3934] hover:bg-[#F6F5F2] hover:text-[#1A1814]',
                   )}
@@ -83,9 +84,13 @@ function SidebarShortItem({
     >
       <div
         className={cn(
-          'relative flex w-full cursor-pointer items-center justify-center rounded-lg py-2.5 text-sm text-[#8A837A] transition-colors duration-200 before:absolute before:-right-5 before:top-0 before:h-full before:w-5 before:content-[""] hover:bg-[#F6F5F2] hover:text-[#1A1814]',
-          dropdown && 'bg-[#F3F1EE] text-[#1A1814]',
+          'relative flex w-full cursor-pointer items-center justify-center rounded-lg py-2.5 text-sm transition-colors duration-200 before:absolute before:-right-5 before:top-0 before:h-full before:w-5 before:content-[""]',
+          groupActive
+            ? 'bg-[#FBEEF3] text-[#C2185B]'
+            : 'text-[#8A837A] hover:bg-[#F6F5F2] hover:text-[#1A1814]',
+          dropdown && !groupActive && 'bg-[#F3F1EE] text-[#1A1814]',
         )}
+        data-nav-active={groupActive ? 'true' : undefined}
         aria-label={label}
       >
         {getIcon({
@@ -113,36 +118,14 @@ const SidebarItem = ({
 }) => {
   const { closeSidebar } = useUI();
   const { t } = useTranslation();
-  const router = useRouter();
   const { width } = useWindowSize();
 
   const {
     query: { shop },
-    locale,
-    pathname,
   } = useRouter();
-  const sanitizedPath = router?.asPath?.split('#')[0]?.split('?')[0];
-
-  const isParents = router?.query?.parents;
-  const isActive = useMemo(() => {
-    if (isParents) {
-      return isParents === label;
-    }
-    let lastIndex = router?.asPath?.lastIndexOf('/');
-    if (label !== 'Settings') {
-      return (
-        router?.asPath
-          ?.substring(lastIndex + 1)
-          ?.replace(/[^a-zA-Z ]/g, ' ')
-          ?.trim()
-          ?.toUpperCase() === label?.trim()?.toUpperCase()
-      );
-    }
-    return router?.asPath
-      ?.trim()
-      ?.toUpperCase()
-      ?.includes(label?.trim()?.toUpperCase());
-  }, [router?.asPath, isParents]);
+  // Entrée active (07/12/2026) : calculée d'après l'adresse, pages de détail comprises (utils/active-menu.ts)
+  const { href: activeHref } = useActiveMenu();
+  const isActive = containsHref(childMenu, activeHref, shop);
 
   href =
     href && href !== '/' && href?.endsWith('/') ? href?.slice(0, -1) : href;
@@ -150,7 +133,7 @@ const SidebarItem = ({
 
   useEffect(() => {
     setOpen(isActive);
-  }, [isActive]);
+  }, [isActive, activeHref]);
 
   const toggleCollapse = useCallback(() => {
     setOpen((prevValue) => !prevValue);
@@ -250,17 +233,19 @@ const SidebarItem = ({
                           as={itemHref}
                           className={cn(
                             'relative flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-start transition-colors duration-200',
-                            sanitizedPath === itemHref
-                              ? 'bg-[#FBEEF3] font-medium text-[#A0124A]'
+                            activeHref === itemHref
+                              ? 'bg-[#FBEEF3] font-semibold text-[#A0124A]'
                               : 'text-[#6B655D] hover:bg-[#F6F5F2] hover:text-[#1A1814]',
                           )}
                           title={t(item.label)}
+                          aria-current={activeHref === itemHref ? 'page' : undefined}
+                          data-nav-active={activeHref === itemHref ? 'true' : undefined}
                           onClick={() => closeSidebar()}
                         >
                           <span
                             className={cn(
                               'h-1.5 w-1.5 shrink-0 rounded-full',
-                              sanitizedPath === itemHref ? 'bg-[#C2185B]' : 'bg-[#D6D2CB]',
+                              activeHref === itemHref ? 'bg-[#C2185B]' : 'bg-[#D6D2CB]',
                             )}
                           />
                           <span className="truncate">{t(item.label)}</span>
@@ -281,20 +266,21 @@ const SidebarItem = ({
       className={cn(
         'group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] text-start transition-colors duration-200',
         miniSidebar && width >= RESPONSIVE_WIDTH ? 'justify-center !px-0' : '',
-        sanitizedPath === href
-          ? 'bg-[#FBEEF3] font-medium text-[#A0124A]'
+        activeHref === href
+          ? 'bg-[#FBEEF3] font-semibold text-[#A0124A] before:absolute before:inset-y-2 before:w-[3px] before:rounded-full before:bg-[#C2185B] before:content-[""] ltr:before:left-0 rtl:before:right-0'
           : 'text-[#57524B] hover:bg-[#F6F5F2] hover:text-[#1A1814]',
       )}
       title={label}
       aria-label={miniSidebar && width >= RESPONSIVE_WIDTH ? label : undefined}
-      aria-current={sanitizedPath === href ? 'page' : undefined}
+      aria-current={activeHref === href ? 'page' : undefined}
+      data-nav-active={activeHref === href ? 'true' : undefined}
       onClick={() => closeSidebar()}
     >
       {icon ? (
         <span
           className={cn(
             'shrink-0 transition-colors',
-            sanitizedPath === href ? 'text-[#C2185B]' : 'text-[#8A837A] group-hover:text-[#1A1814]',
+            activeHref === href ? 'text-[#C2185B]' : 'text-[#8A837A] group-hover:text-[#1A1814]',
           )}
         >
           {getIcon({
