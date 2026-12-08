@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
-import { adminOnly, getAuthCredentials } from '@/utils/auth-utils';
+import { adminAndTeam, getAuthCredentials } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 
 type PickupStatus = 'pending' | 'active' | 'blocked';
 
@@ -69,6 +70,7 @@ async function apiCall(path: string, init: RequestInit = {}) {
 }
 
 export default function PickupPointsPage() {
+  const { canManage } = useDomainAccess('pickup_points');
   const [status, setStatus] = useState<'' | PickupStatus>('pending');
   const [search, setSearch] = useState('');
   const [values, setValues] = useState<FilterValues>({ verified: '', located: '' });
@@ -142,16 +144,12 @@ export default function PickupPointsPage() {
     }
   };
 
-  // Blocage / déblocage : endpoints existants users/block-user et users/unblock-user
+  // Blocage / déblocage : route propre aux points de retrait (08/12/2026)
   const toggleBlock = async (point: PickupPoint) => {
     setBusyId(point.id);
     try {
-      const path =
-        point.status === 'blocked' ? 'users/unblock-user' : 'users/block-user';
-      await apiCall(path, {
-        method: 'POST',
-        body: JSON.stringify({ id: point.id }),
-      });
+      const action = point.status === 'blocked' ? 'unblock' : 'block';
+      await apiCall(`admin/pickup-points/${point.id}/${action}`, { method: 'PATCH' });
       toast.success(
         point.status === 'blocked'
           ? `${point.name} est débloqué.`
@@ -226,7 +224,7 @@ export default function PickupPointsPage() {
                 <th className="px-4 py-3 font-semibold">Statut</th>
                 <th className="px-4 py-3 font-semibold">Commandes</th>
                 <th className="px-4 py-3 font-semibold">Inscrit le</th>
-                <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                {canManage && <th className="px-4 py-3 text-right font-semibold">Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -280,7 +278,7 @@ export default function PickupPointsPage() {
                     <td className="px-4 py-3 text-body">
                       {new Date(p.created_at).toLocaleDateString('fr-FR')}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    {canManage && <td className="px-4 py-3 text-right">
                       {p.status === 'pending' ? (
                         <div className="flex justify-end gap-2">
                           {!verified && (
@@ -318,7 +316,7 @@ export default function PickupPointsPage() {
                               : 'Bloquer'}
                         </button>
                       )}
-                    </td>
+                    </td>}
                   </tr>
                 );
               })}
@@ -354,7 +352,8 @@ export default function PickupPointsPage() {
 }
 
 PickupPointsPage.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'pickup_points',
 };
 PickupPointsPage.Layout = Layout;
 

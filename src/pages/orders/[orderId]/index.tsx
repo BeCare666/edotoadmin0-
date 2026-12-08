@@ -30,7 +30,8 @@ import { apiCall, fcfa } from '@/components/campaign/campaign-api';
 import { ORDER_STAGE_LABELS, ORDER_STAGE_LINKS } from '@/components/order/orders-board';
 import { DELIVERY_TYPE_LABEL, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '@/components/order/order-labels';
 import { printPickupLabel } from '@/components/order/print-pickup-label';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import RefundCard from '@/components/order/refund-card';
 
 type FormValues = {
@@ -84,6 +85,8 @@ function CopyButton({ value, label }: { value?: string | null; label: string }) 
 
 export default function OrderDetailsPage() {
   const { t } = useTranslation();
+  // Équipe : statut, remboursement et compte client restent au super admin ; code et traitement en « Gérer »
+  const { member, canManage } = useDomainAccess('orders');
   const { query, locale } = useRouter();
   const { resetCart } = useCart();
   const [, resetCheckout] = useAtom(clearCheckoutAtom);
@@ -172,7 +175,7 @@ export default function OrderDetailsPage() {
   const stage: 'to_process' | 'processed' | 'withdrawn' = withdrawnNow ? 'withdrawn' : o?.processed_at ? 'processed' : 'to_process';
   const paid = o?.payment_status === 'payment-success';
   const stopped = ['order-cancelled', 'order-refunded', 'order-failed'].includes(o?.order_status);
-  const canProcess = stage === 'to_process' && paid && !stopped;
+  const canProcess = canManage && stage === 'to_process' && paid && !stopped;
   const customerName = customer?.name || o?.customer_name || '';
 
   const labelData = (processedAt?: string | null) => ({
@@ -340,7 +343,7 @@ export default function OrderDetailsPage() {
       </Card>
 
       {/* Remboursement (B7) : commande payée et pas encore retirée */}
-      <RefundCard order={o} onDone={() => window.location.reload()} />
+      {!member && <RefundCard order={o} onDone={() => window.location.reload()} />}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
@@ -402,7 +405,9 @@ export default function OrderDetailsPage() {
           <Card>
             <h2 className="edoto-serif mb-4 text-xl font-semibold text-[#1A1814]">Actions</h2>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-              {![OrderStatus.FAILED, OrderStatus.CANCELLED, OrderStatus.REFUNDED].includes(order?.order_status! as OrderStatus) ? (
+              {member ? (
+                <p className="text-sm text-[#57524B]">Le statut se change par le super admin.</p>
+              ) : ![OrderStatus.FAILED, OrderStatus.CANCELLED, OrderStatus.REFUNDED].includes(order?.order_status! as OrderStatus) ? (
                 <form onSubmit={handleSubmit(ChangeStatus)} className="flex flex-col gap-3 sm:flex-row sm:items-start">
                   <div className="z-20 w-full sm:w-64">
                     <SelectInput
@@ -427,7 +432,7 @@ export default function OrderDetailsPage() {
                     {t('common:text-download')} {t('common:text-invoice')}
                   </Button>
                 )}
-                {stage === 'processed' && (
+                {canManage && stage === 'processed' && (
                   <Button onClick={() => toggleProcessed(false)} variant="outline" loading={busy === 'process'} disabled={busy === 'process'}>Annuler le traitement</Button>
                 )}
               </div>
@@ -443,14 +448,14 @@ export default function OrderDetailsPage() {
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${code.className}`}>{code.label}</span>
             </div>
             <div className="mt-4 rounded-2xl border border-dashed border-[#D9D3CA] bg-[#F9F8F6] p-4 text-center">
-              <OtpReveal code={o?.otp_code} />
+              {canManage ? <OtpReveal code={o?.otp_code} /> : <span className="text-sm text-[#57524B]">{o?.otp_code ? 'Code masqué' : 'Aucun code'}</span>}
             </div>
             <div className="mt-3 space-y-1 text-xs text-[#57524B]">
               {code.key === 'active' && o?.otp_expires_at && <p>Valable jusqu&apos;au {when(o.otp_expires_at)}</p>}
               {o?.delivered_at && <p>Retiré le {when(o.delivered_at)}</p>}
               {o?.otp_attempts ? <p>{o.otp_attempts} saisie{Number(o.otp_attempts) > 1 ? 's' : ''} au point</p> : null}
             </div>
-            {(stage === 'processed' || stage === 'withdrawn') && o?.otp_code && (
+            {canManage && (stage === 'processed' || stage === 'withdrawn') && o?.otp_code && (
               <button
                 type="button"
                 onClick={reprintLabel}
@@ -473,7 +478,7 @@ export default function OrderDetailsPage() {
                   <div><Label>Frais</Label><p className="mt-0.5 text-[#1A1814]">{fcfa(w.fee)}</p></div>
                   <div className="col-span-2"><Label>Zem</Label><p className="mt-0.5 text-[#1A1814]">{w.courier_name ? `${w.courier_name} (${w.courier_phone})` : 'Aucun zem désigné'}</p></div>
                 </dl>
-                <Link href="/custom-deliveries" className="inline-block text-[#C2185B] hover:underline">Gérer les livraisons à domicile</Link>
+                <Link href="/custom-deliveries" className="inline-block text-[#C2185B] hover:underline">{canManage ? 'Gérer' : 'Voir'} les livraisons à domicile</Link>
               </div>
             ) : point ? (
               <div className="space-y-2 text-sm">
@@ -510,7 +515,7 @@ export default function OrderDetailsPage() {
               )}
               {order?.billing_address && <p className="text-[#57524B]">{formatAddress(order.billing_address)}</p>}
               {order?.shipping_address && <p className="text-[#57524B]">{formatAddress(order.shipping_address)}</p>}
-              {customer?.id && (
+              {!member && customer?.id && (
                 <Link href={`/users/customer?search=${encodeURIComponent(customer.email ?? '')}`} className="inline-block text-[#C2185B] hover:underline">Voir le compte</Link>
               )}
             </div>
@@ -550,7 +555,8 @@ export default function OrderDetailsPage() {
   );
 }
 OrderDetailsPage.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'orders',
 };
 OrderDetailsPage.Layout = Layout;
 

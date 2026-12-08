@@ -83,6 +83,12 @@ export function useTeamAccess() {
   return { member, access: data?.access, error };
 }
 
+/** Droits sur un domaine, pour masquer les boutons : le super admin a tout, un membre ce qui lui est accordé */
+export function useDomainAccess(domain: string) {
+  const { member, access } = useTeamAccess();
+  return { member, canView: !member || !!access?.[domain], canManage: !member || access?.[domain] === 'manage' };
+}
+
 /** Menu de l'admin : complet pour le super admin, limité aux accès pour un membre */
 export function useAdminMenu(): Record<string, any> {
   const { member, access } = useTeamAccess();

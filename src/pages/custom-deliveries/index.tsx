@@ -5,7 +5,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import PageHeading from '@/components/common/page-heading';
-import { adminOnly, getAuthCredentials } from '@/utils/auth-utils';
+import { adminAndTeam, getAuthCredentials } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 
 const CenterMap = dynamic(() => import('@/components/delivery/center-map'), {
   ssr: false,
@@ -238,6 +239,7 @@ function AssignForm({
 }
 
 export default function CustomDeliveriesPage() {
+  const { member, canManage } = useDomainAccess('orders');
   const [status, setStatus] = useState<Status>('to_assign');
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<Delivery[]>([]);
@@ -327,7 +329,8 @@ export default function CustomDeliveriesPage() {
         </div>
       </Card>
 
-      <DeliverySettingsCard />
+      {/* Tarif et centre de traitement : super admin seulement */}
+      {!member && <DeliverySettingsCard />}
 
       {result && (
         <Card className="mb-8 border-2 border-accent">
@@ -385,7 +388,7 @@ export default function CustomDeliveriesPage() {
                 <th className="px-4 py-3 font-semibold">Lieu de livraison</th>
                 <th className="px-4 py-3 font-semibold">Distance / frais</th>
                 <th className="px-4 py-3 font-semibold">Zem</th>
-                <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                {canManage && <th className="px-4 py-3 text-right font-semibold">Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -439,7 +442,7 @@ export default function CustomDeliveriesPage() {
                         <span className="text-body">Aucun zem désigné</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    {canManage && <td className="px-4 py-3 text-right">
                       {!delivered && (
                         <div className="flex flex-col items-end gap-2">
                           {assigningId === d.order_id ? (
@@ -480,7 +483,7 @@ export default function CustomDeliveriesPage() {
                           )}
                         </div>
                       )}
-                    </td>
+                    </td>}
                   </tr>
                 );
               })}
@@ -516,7 +519,8 @@ export default function CustomDeliveriesPage() {
 }
 
 CustomDeliveriesPage.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'orders',
 };
 CustomDeliveriesPage.Layout = Layout;
 

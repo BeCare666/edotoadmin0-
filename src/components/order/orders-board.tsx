@@ -10,6 +10,7 @@ import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/ed
 import { DELIVERY_TYPE_LABEL, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '@/components/order/order-labels';
 import StageTabs, { Stage } from '@/components/order/stage-tabs';
 import PickupRoundCell from '@/components/order/pickup-round';
+import { useDomainAccess } from '@/utils/team-access';
 
 // Liste des commandes par étape de suivi (06/10/2026) :
 //  /orders            → à traiter (la liste générale : ce qu'il reste à préparer)
@@ -64,6 +65,7 @@ const dt = (v: any) => (v ? new Date(v).toLocaleString('fr-FR', { day: '2-digit'
 
 export default function OrdersBoard({ stage }: { stage: Stage }) {
   const { t } = useTranslation();
+  const { member, canManage } = useDomainAccess('orders');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState('created_at:desc');
@@ -172,15 +174,17 @@ export default function OrdersBoard({ stage }: { stage: Stage }) {
           <h1 className="mt-1 font-serif text-3xl font-semibold text-heading">{head.title}</h1>
           <p className="mt-1 text-sm text-body">{head.sub}</p>
         </div>
-        <button onClick={handleExportOrder} className="inline-flex items-center justify-center rounded-2xl border border-border-200 bg-white px-5 py-3 text-sm font-semibold text-heading transition hover:border-heading">
-          {t('common:text-export-orders')}
-        </button>
+        {!member && (
+          <button onClick={handleExportOrder} className="inline-flex items-center justify-center rounded-2xl border border-border-200 bg-white px-5 py-3 text-sm font-semibold text-heading transition hover:border-heading">
+            {t('common:text-export-orders')}
+          </button>
+        )}
       </div>
 
       <StageTabs active={stage} counts={facets?.stages} links={ORDER_STAGE_LINKS} labels={ORDER_STAGE_LABELS} />
 
       <EdotoFilterBar
-        search={{ value: search, onChange: (v) => { setSearch(v); setPage(1); }, placeholder: 'N° de suivi, code, nom ou contact du client…' }}
+        search={{ value: search, onChange: (v) => { setSearch(v); setPage(1); }, placeholder: canManage ? 'N° de suivi, code, nom ou contact du client…' : 'N° de suivi, nom ou contact du client…' }}
         quick={{
           key: 'order_status',
           allLabel: 'Tous les statuts',
@@ -241,7 +245,7 @@ export default function OrdersBoard({ stage }: { stage: Stage }) {
                     )}
                     <td className="px-6 py-4">
                       <div className="flex flex-col gap-1">
-                        <OtpReveal code={o.otp_code} compact />
+                        {canManage ? <OtpReveal code={o.otp_code} compact /> : !o.otp_code && <span className="text-sm text-body">Aucun code</span>}
                         {o.otp_code && <span className={`w-fit rounded-full px-2 py-0.5 text-[11px] font-medium ${code.className}`}>{code.label}</span>}
                       </div>
                     </td>
@@ -258,12 +262,16 @@ export default function OrdersBoard({ stage }: { stage: Stage }) {
                       ) : stage === 'processed' ? (
                         <div className="flex flex-col items-start gap-1">
                           <span className="text-body">{dt(o.processed_at)}</span>
-                          <button disabled={busy === o.id} onClick={() => toggle(o, false)} className="text-xs font-semibold text-body underline-offset-4 hover:text-heading hover:underline disabled:opacity-50">
-                            Annuler le traitement
-                          </button>
+                          {canManage && (
+                            <button disabled={busy === o.id} onClick={() => toggle(o, false)} className="text-xs font-semibold text-body underline-offset-4 hover:text-heading hover:underline disabled:opacity-50">
+                              Annuler le traitement
+                            </button>
+                          )}
                         </div>
                       ) : stopped ? (
                         <span className="text-xs text-body">Commande arrêtée</span>
+                      ) : paid && !canManage ? (
+                        <span className="text-xs text-body">À traiter</span>
                       ) : paid ? (
                         <button
                           disabled={busy === o.id}

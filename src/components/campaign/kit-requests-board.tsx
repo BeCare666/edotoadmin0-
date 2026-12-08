@@ -7,6 +7,8 @@ import { apiCall } from '@/components/campaign/campaign-api';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
 import StageTabs, { Stage } from '@/components/order/stage-tabs';
 import PickupRoundCell from '@/components/order/pickup-round';
+import { adminOnly, getAuthCredentials, hasAccess } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 
 // Demandes de kit traitées comme des commandes (06/10/2026) :
 //  /campaign-requests            → à traiter
@@ -32,6 +34,9 @@ const dt = (v: any) => (v ? new Date(v).toLocaleString('fr-FR', { day: '2-digit'
 
 export default function KitRequestsBoard({ stage }: { stage: Stage }) {
   const router = useRouter();
+  const { canManage } = useDomainAccess('kit_requests');
+  // Fiche d'une campagne : encore réservée au super admin
+  const opensCampaign = hasAccess(adminOnly, getAuthCredentials().permissions);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState('created_at:desc');
@@ -125,7 +130,7 @@ export default function KitRequestsBoard({ stage }: { stage: Stage }) {
         <h1 className="mt-1 font-serif text-3xl font-semibold text-heading">{head.title}</h1>
         <p className="mt-1 text-sm text-body">
           {head.sub}
-          {campaignTitle && <> · campagne <Link href={`/campaigns/${values.campaign_id}`} className="font-semibold text-heading hover:text-accent">{campaignTitle}</Link></>}
+          {campaignTitle && <> · campagne {opensCampaign ? <Link href={`/campaigns/${values.campaign_id}`} className="font-semibold text-heading hover:text-accent">{campaignTitle}</Link> : <span className="font-semibold text-heading">{campaignTitle}</span>}</>}
         </p>
       </div>
 
@@ -170,7 +175,7 @@ export default function KitRequestsBoard({ stage }: { stage: Stage }) {
                     <div className="text-xs text-body">{r.email}</div>
                   </td>
                   <td className="px-6 py-4">
-                    <Link href={`/campaigns/${r.campaign_id}`} className="text-heading hover:text-accent">{r.campaign_title}</Link>
+                    {opensCampaign ? <Link href={`/campaigns/${r.campaign_id}`} className="text-heading hover:text-accent">{r.campaign_title}</Link> : <span className="text-heading">{r.campaign_title}</span>}
                   </td>
                   <td className="px-6 py-4 text-body">{r.city || 'Non renseignée'}</td>
                   <td className="px-6 py-4 text-heading">{r.pickup_center_name || `Point ${r.pickup_center}`}</td>
@@ -187,12 +192,16 @@ export default function KitRequestsBoard({ stage }: { stage: Stage }) {
                     ) : stage === 'processed' ? (
                       <div className="flex flex-col items-start gap-1">
                         <span className="text-body">{dt(r.processed_at)}{r.processed_by_name ? ` · ${r.processed_by_name}` : ''}</span>
-                        <button disabled={busy === r.id} onClick={() => toggle(r, false)} className="text-xs font-semibold text-body underline-offset-4 hover:text-heading hover:underline disabled:opacity-50">
-                          Annuler le traitement
-                        </button>
+                        {canManage && (
+                          <button disabled={busy === r.id} onClick={() => toggle(r, false)} className="text-xs font-semibold text-body underline-offset-4 hover:text-heading hover:underline disabled:opacity-50">
+                            Annuler le traitement
+                          </button>
+                        )}
                       </div>
                     ) : ['order-cancelled', 'order-refunded', 'order-failed'].includes(r.order_status) ? (
                       <span className="text-xs text-body">Demande annulée</span>
+                    ) : !canManage ? (
+                      <span className="text-xs text-body">À traiter</span>
                     ) : (
                       <button
                         disabled={busy === r.id}
