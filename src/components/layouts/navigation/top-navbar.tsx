@@ -20,7 +20,7 @@ import { useShopQuery } from '@/data/shop';
 import { useMeQuery } from '@/data/user';
 import {
   adminAndOwnerOnly,
-  adminOnly,
+  adminAndTeam,
   getAuthCredentials,
   hasAccess,
 } from '@/utils/auth-utils';
@@ -241,8 +241,8 @@ const Navbar = () => {
             </div>
           )}
 
-          {/* Notifications calculées à partir des données réelles (super admin) */}
-          {hasAccess(adminOnly, permissions) && <EdotoNotificationBell />}
+          {/* Notifications calculées à partir des données réelles (super admin ; membre : ses domaines) */}
+          {hasAccess(adminAndTeam, permissions) && <EdotoNotificationBell />}
 
           {/* Admin uniquement en français : plus de sélecteur de langue */}
           {enableMultiLang ? <LanguageSwitcher /> : null}

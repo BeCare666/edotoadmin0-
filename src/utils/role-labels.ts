@@ -2,6 +2,7 @@
 // Un rôle inconnu s'affiche tel quel plutôt que d'être masqué.
 const ROLES: Record<string, { one: string; many: string }> = {
   super_admin: { one: 'Super admin', many: 'Administrateurs' },
+  team_member: { one: 'Membre de l’équipe', many: 'Équipe' },
   customer: { one: 'Client', many: 'Clients' },
   super_pickuppoint: { one: 'Point de retrait', many: 'Points de retrait' },
   sponsor: { one: 'Sponsor', many: 'Sponsors' },

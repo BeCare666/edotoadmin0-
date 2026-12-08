@@ -7,12 +7,13 @@ import {
   hasAccess,
   isAuthenticated,
 } from '@/utils/auth-utils';
-import { SUPER_ADMIN } from '@/utils/constants';
+import { SUPER_ADMIN, TEAM_MEMBER } from '@/utils/constants';
 import AppLayout from '@/components/layouts/app';
 import { Routes } from '@/config/routes';
 import { Config } from '@/config';
 
 const AdminDashboard = dynamic(() => import('@/components/dashboard/admin'));
+const TeamDashboard = dynamic(() => import('@/components/dashboard/team'));
 const OwnerDashboard = dynamic(() => import('@/components/dashboard/owner'));
 
 export default function Dashboard({
@@ -23,6 +24,9 @@ export default function Dashboard({
   console.log("User Permissions:", userPermissions);
   if (userPermissions?.includes(SUPER_ADMIN)) {
     return <AdminDashboard />;
+  }
+  if (userPermissions?.includes(TEAM_MEMBER)) {
+    return <TeamDashboard />;
   }
   return <OwnerDashboard />;
 }

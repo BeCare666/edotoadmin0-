@@ -7,13 +7,15 @@ import {
   STAFF,
   STORE_OWNER,
   SUPER_ADMIN,
+  TEAM_MEMBER,
   TOKEN,
 } from './constants';
 
-export const allowedRoles = [SUPER_ADMIN, STORE_OWNER, STAFF];
+export const allowedRoles = [SUPER_ADMIN, TEAM_MEMBER, STORE_OWNER, STAFF];
 export const adminAndOwnerOnly = [SUPER_ADMIN, STORE_OWNER];
 export const adminOwnerAndStaffOnly = [SUPER_ADMIN, STORE_OWNER, STAFF];
 export const adminOnly = [SUPER_ADMIN];
+export const adminAndTeam = [SUPER_ADMIN, TEAM_MEMBER];
 export const ownerOnly = [STORE_OWNER];
 export const ownerAndStaffOnly = [STORE_OWNER, STAFF];
 

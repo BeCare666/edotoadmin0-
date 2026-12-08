@@ -2,6 +2,7 @@ import {
   adminAndOwnerOnly,
   adminOnly,
   adminOwnerAndStaffOnly,
+  allowedRoles,
   ownerAndStaffOnly,
 } from '@/utils/auth-utils';
 import { Routes } from '@/config/routes';
@@ -37,7 +38,7 @@ export const siteSettings = {
       href: Routes.profileUpdate || '#',
       labelTransKey: 'authorized-nav-item-profile',
       icon: 'UserIcon',
-      permission: adminOwnerAndStaffOnly,
+      permission: allowedRoles,
     },
     {
       href: Routes.settings || '#',
@@ -49,7 +50,7 @@ export const siteSettings = {
       href: Routes.logout || '#',
       labelTransKey: 'authorized-nav-item-logout',
       icon: 'LogOutIcon',
-      permission: adminOwnerAndStaffOnly,
+      permission: allowedRoles,
     },
   ],
   currencyCode: 'USD',
@@ -282,8 +283,8 @@ export const siteSettings = {
             icon: 'UsersIcon',
           },
           {
-            href: Routes.adminList || '#',
-            label: 'text-admin-list',
+            href: Routes.team || '#',
+            label: 'text-team',
             icon: 'AdminListIcon',
           },
           // B8 (30/10/2026) : « Vendeurs » retiré du menu : aucun compte vendeur et inscription des vendeurs fermée

@@ -136,7 +136,8 @@ export const Routes = {
   termsAndCondition: {
     ...routesFactory('/terms-and-conditions'),
   },
-  adminList: '/users/admins',
+  // Équipe (08/12/2026) : remplace « Administrateurs »
+  team: '/team',
   vendorList: '/users/vendors',
   pendingVendorList: '/users/vendors/pending',
   customerList: '/users/customer',

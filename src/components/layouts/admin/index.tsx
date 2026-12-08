@@ -2,7 +2,7 @@ import Navbar from '@/components/layouts/navigation/top-navbar';
 import { miniSidebarInitialValue } from '@/utils/constants';
 import Footer from '@/components/layouts/footer/footer-bar';
 import MobileNavigation from '@/components/layouts/navigation/mobile-navigation';
-import { siteSettings } from '@/settings/site.settings';
+import { useAdminMenu } from '@/utils/team-access';
 import { useTranslation } from 'next-i18next';
 import SidebarItem from '@/components/layouts/navigation/sidebar-item';
 import { useRouter } from 'next/router';
@@ -67,7 +67,7 @@ const SideBarGroup = () => {
   const { t } = useTranslation();
   // @ts-ignore
   const [miniSidebar, _] = useAtom(miniSidebarInitialValue);
-  const menuItems: MenuItemsProps = siteSettings?.sidebarLinks?.admin;
+  const menuItems: MenuItemsProps = useAdminMenu();
   const menuKeys = Object.keys(menuItems);
   const { section } = useActiveMenu();
   const { width } = useWindowSize();
