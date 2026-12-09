@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import EdotoFilterBar, { FilterValues } from '@/components/filters/edoto-filter-bar';
 import { BENIN_CITIES, apiCall } from '@/components/campaign/campaign-api';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { Field, Modal, PageHead, Pill, inputClass } from '@/components/teleconsultation/tc-ui';
 
 // Centres partenaires (19/10/2026) : ABPF, ABMS, cliniques. Le médecin y oriente un jeune ; le centre ouvre
@@ -24,6 +25,8 @@ const EMPTY_FORM = { name: '', organization: 'abpf', email: '', phone: '', city:
 const ACCOUNT_TONE: Record<string, string> = { not_invited: 'neutral', invited: 'wait', active: 'ok' };
 
 export default function TeleconsultationCenters() {
+  // Équipe (étape 6) : « Gérer » crée, modifie, invite, désactive ou annule ; « Voir » lit seulement
+  const { canManage } = useDomainAccess('teleconsultation');
   const [rows, setRows] = useState<Center[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -99,7 +102,7 @@ export default function TeleconsultationCenters() {
         eyebrow="Téléconsultation"
         title="Centres partenaires"
         subtitle="Centres vers lesquels les médecins orientent les jeunes. Chaque centre a son espace : il y scanne le code QR du jeune et voit son dossier, sans lui reposer de questions."
-        action={<button onClick={() => setForm({ data: { ...EMPTY_FORM } })} className="rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white transition hover:bg-accent">+ Ajouter un centre</button>}
+        action={canManage && <button onClick={() => setForm({ data: { ...EMPTY_FORM } })} className="rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white transition hover:bg-accent">+ Ajouter un centre</button>}
       />
       <EdotoFilterBar
         search={{ value: search, onChange: setSearch, placeholder: 'Nom, ville, adresse ou service…' }}
@@ -148,7 +151,7 @@ export default function TeleconsultationCenters() {
                 <div><p className="text-xs text-[#8A837A]">Pris en charge</p><p className="text-heading">{c.completed}</p></div>
                 <div><p className="text-xs text-[#8A837A]">Horaires</p><p className="truncate text-heading">{c.opening_hours || 'Non renseignés'}</p></div>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
+              {canManage && <div className="mt-4 flex flex-wrap gap-2">
                 <button onClick={() => setForm({ id: c.id, data: toForm(c) })} className="rounded-xl border border-[#E9E5DF] px-3.5 py-2 text-sm text-heading hover:border-heading">Modifier</button>
                 {c.account_status !== 'active' && (
                   <button disabled={busy === `inv${c.id}`} onClick={() => run(`inv${c.id}`, `admin/teleconsultation/centers/${c.id}/invite`, { method: 'POST' })} className="rounded-xl bg-heading px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50">
@@ -158,7 +161,7 @@ export default function TeleconsultationCenters() {
                 <button disabled={busy === `act${c.id}`} onClick={() => run(`act${c.id}`, `admin/teleconsultation/centers/${c.id}/active`, { method: 'PATCH', body: JSON.stringify({ active: !c.is_active }) })} className={`rounded-xl px-3.5 py-2 text-sm ${c.is_active ? 'text-[#9B2C2C] hover:bg-red-50' : 'text-emerald-700 hover:bg-emerald-50'}`}>
                   {c.is_active ? 'Désactiver' : 'Réactiver'}
                 </button>
-              </div>
+              </div>}
             </div>
           ))}
         </div>
@@ -197,7 +200,7 @@ export default function TeleconsultationCenters() {
   );
 }
 
-TeleconsultationCenters.authenticate = { permissions: adminOnly };
+TeleconsultationCenters.authenticate = { permissions: adminAndTeam, domain: 'teleconsultation' };
 TeleconsultationCenters.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

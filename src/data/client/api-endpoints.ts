@@ -80,6 +80,7 @@ export const API_ENDPOINTS = {
   CATEGORY_WISE_PRODUCTS_SALE: 'category-wise-product-sale',
   VENDORS_LIST: '/vendors/list',
   CUSTOMERS: '/customers/list',
+  ADMIN_CUSTOMERS: 'admin/customers', // étape 6 : écran Clients, ouvert à l'équipe
   FLASH_SALE: 'flash-sale',
   PRODUCT_FLASH_SALE_INFO: 'product-flash-sale-info',
   NOTIFY_LOG_SEEN: 'notify-log-seen',

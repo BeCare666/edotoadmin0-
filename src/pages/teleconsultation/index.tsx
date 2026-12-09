@@ -5,7 +5,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
 import { apiCall } from '@/components/campaign/campaign-api';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { Field, Modal, PageHead, Pager, Pill, Stat, inputClass, when } from '@/components/teleconsultation/tc-ui';
 
 // Téléconsultation : rendez-vous (19/10/2026). Filtres réels (statut, mode, médecin, période, rappel en échec).
@@ -17,6 +18,8 @@ const SORTS = [
 const STATUS_TONE: Record<string, string> = { booked: 'info', completed: 'ok', cancelled: 'stop', no_show: 'wait' };
 
 export default function TeleconsultationAppointments() {
+  // Équipe (étape 6) : « Gérer » crée, modifie, invite, désactive ou annule ; « Voir » lit seulement
+  const { canManage } = useDomainAccess('teleconsultation');
   const [summary, setSummary] = useState<any>(null);
   const [facets, setFacets] = useState<any>(null);
   const [data, setData] = useState<any>(null);
@@ -173,7 +176,7 @@ export default function TeleconsultationAppointments() {
                           {a.short_code && <p className="text-[#57524B]">Orienté : {a.center_name} ({a.short_code})</p>}
                         </td>
                         <td className="px-5 py-3.5 text-right">
-                          {a.status === 'booked' && (
+                          {a.status === 'booked' && canManage && (
                             <button onClick={() => setCancel({ id: a.id, reference: a.reference, reason: '' })} className="text-xs font-medium text-[#9B2C2C] hover:underline">Annuler</button>
                           )}
                         </td>
@@ -206,7 +209,7 @@ export default function TeleconsultationAppointments() {
   );
 }
 
-TeleconsultationAppointments.authenticate = { permissions: adminOnly };
+TeleconsultationAppointments.authenticate = { permissions: adminAndTeam, domain: 'teleconsultation' };
 TeleconsultationAppointments.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

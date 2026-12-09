@@ -49,6 +49,8 @@ type Props = {
   disabled?: boolean;
   /** Full shop record for super admin preview modal (B Space) */
   shopRecord?: any;
+  /** Écran Clients (étape 6) : blocage par admin/customers/:id/block, refusé pour tout autre compte */
+  customerOnly?: boolean;
 };
 
 const ActionButtons = ({
@@ -78,6 +80,7 @@ const ActionButtons = ({
   data,
   disabled,
   shopRecord,
+  customerOnly = false,
 }: Props) => {
   const { t } = useTranslation();
   const { openModal } = useModalAction();
@@ -94,7 +97,7 @@ const ActionButtons = ({
   }
 
   function handleUserStatus(type: string) {
-    openModal('BAN_CUSTOMER', { id, type });
+    openModal('BAN_CUSTOMER', { id, type, customer: customerOnly });
   }
 
   function handleAddWalletPoints() {

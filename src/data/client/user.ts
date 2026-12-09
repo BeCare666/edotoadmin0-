@@ -77,6 +77,9 @@ export const userClient = {
       search: HttpClient.formatSearchParams({ name }),
     });
   },
+  fetchUsersFrom: (endpoint: string, params: Partial<UserQueryOptions>) => {
+    return HttpClient.get<UserPaginator>(endpoint, params);
+  },
   fetchAdmins: ({ ...params }: Partial<UserQueryOptions>) => {
     return HttpClient.get<UserPaginator>(API_ENDPOINTS.ADMIN_LIST, {
       searchJoin: 'and',

@@ -3,7 +3,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import PageHeading from '@/components/common/page-heading';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
 import { apiCall, fcfa } from '@/components/campaign/campaign-api';
 
 // Transactions (B6, 30/10/2026) : journal de l'argent réel (API GET /admin/transactions, lecture seule).
@@ -195,7 +195,7 @@ export default function TransactionsPage() {
   );
 }
 
-TransactionsPage.authenticate = { permissions: adminOnly };
+TransactionsPage.authenticate = { permissions: adminAndTeam, domain: 'finances' };
 TransactionsPage.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

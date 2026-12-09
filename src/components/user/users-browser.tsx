@@ -8,6 +8,8 @@ import { SortOrder } from '@/types';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
 import { apiCall } from '@/components/campaign/campaign-api';
 import { rolePlural } from '@/utils/role-labels';
+import { API_ENDPOINTS } from '@/data/client/api-endpoints';
+import { useDomainAccess } from '@/utils/team-access';
 
 // Tous les comptes, avec filtres réels (rôles présents en base, compte actif, e-mail confirmé, période)
 
@@ -21,9 +23,11 @@ const SORTS = [
 const EMPTY: FilterValues = { role: '', is_active: '', is_verified: '', sex: '', has_orders: '', min_age: '', max_age: '', date_from: '', date_to: '' };
 
 // fixedFilters : filtres imposés par la page (ex. vendeurs actifs), masqués dans la barre (19/10/2026)
-type Props = { fixedRole?: string; fixedFilters?: FilterValues; eyebrow?: string; title?: string; subtitle?: string };
+// customers : écran Clients (étape 6), lu par admin/customers, ouvert à l'équipe selon l'accès Clients
+type Props = { fixedRole?: string; fixedFilters?: FilterValues; eyebrow?: string; title?: string; subtitle?: string; customers?: boolean };
 
-export default function UsersBrowser({ fixedRole, fixedFilters = {}, eyebrow = 'Comptes', title = 'Utilisateurs', subtitle }: Props) {
+export default function UsersBrowser({ fixedRole, fixedFilters = {}, eyebrow = 'Comptes', title = 'Utilisateurs', subtitle, customers = false }: Props) {
+  const { member } = useDomainAccess('customers');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState('created_at:desc');
@@ -32,7 +36,7 @@ export default function UsersBrowser({ fixedRole, fixedFilters = {}, eyebrow = '
   const [orderBy, sortedBy] = sort.split(':');
 
   useEffect(() => {
-    apiCall(`users/facets${fixedRole ? `?role=${fixedRole}` : ''}`).then(setFacets).catch(() => setFacets(null));
+    apiCall(customers ? `${API_ENDPOINTS.ADMIN_CUSTOMERS}/facets` : `users/facets${fixedRole ? `?role=${fixedRole}` : ''}`).then(setFacets).catch(() => setFacets(null));
   }, []);
 
   const { users, paginatorInfo, loading, error } = useUsersQuery({
@@ -44,7 +48,7 @@ export default function UsersBrowser({ fixedRole, fixedFilters = {}, eyebrow = '
     ...(Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '')) as any),
     ...fixedFilters,
     ...(fixedRole ? { role: fixedRole } : {}),
-  });
+  }, customers ? API_ENDPOINTS.ADMIN_CUSTOMERS : API_ENDPOINTS.USERS);
 
   const filters: FilterDef[] = useMemo(() => [
     { type: 'chips', key: 'is_active', label: 'Compte', options: [
@@ -80,9 +84,9 @@ export default function UsersBrowser({ fixedRole, fixedFilters = {}, eyebrow = '
             {subtitle ?? (facets ? `${facets.total} compte${facets.total > 1 ? 's' : ''} : clients, points de retrait, sponsors et administrateurs.` : 'Clients, points de retrait, sponsors et administrateurs.')}
           </p>
         </div>
-        <Link href={Routes.user.create} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-accent">
+        {!member && <Link href={Routes.user.create} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-accent">
           + Ajouter un utilisateur
-        </Link>
+        </Link>}
       </div>
 
       <EdotoFilterBar
@@ -105,6 +109,7 @@ export default function UsersBrowser({ fixedRole, fixedFilters = {}, eyebrow = '
         <ErrorMessage message={error.message} />
       ) : (
         <UserList
+          customerOnly={customers}
           customers={users}
           paginatorInfo={paginatorInfo}
           onPagination={setPage}

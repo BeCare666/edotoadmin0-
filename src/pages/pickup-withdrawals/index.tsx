@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import PageHeading from '@/components/common/page-heading';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { apiCall, fcfa } from '@/components/campaign/campaign-api';
 
 // Demandes de retrait des points de retrait (B7, 30/10/2026) : API /admin/withdrawals.
@@ -112,6 +113,8 @@ export default function PickupWithdrawalsPage() {
   const [data, setData] = useState<{ data: Request[]; counts: Record<string, { n: number; amount: number }> } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [decision, setDecision] = useState<{ request: Request; mode: 'pay' | 'reject' } | null>(null);
+  // Équipe (étape 6) : finances en « Voir » seulement ; payer et refuser restent au super admin
+  const { canManage } = useDomainAccess('finances');
 
   const load = useCallback(async () => {
     setError(null);
@@ -185,7 +188,7 @@ export default function PickupWithdrawalsPage() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-heading">{fcfa(r.amount)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      {r.status === 'pending' && (
+                      {r.status === 'pending' && canManage && (
                         <span className="inline-flex gap-2">
                           <button type="button" onClick={() => setDecision({ request: r, mode: 'pay' })} className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-white hover:bg-accent-hover">Payer</button>
                           <button type="button" onClick={() => setDecision({ request: r, mode: 'reject' })} className="rounded-md border border-red-300 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">Refuser</button>
@@ -204,7 +207,7 @@ export default function PickupWithdrawalsPage() {
   );
 }
 
-PickupWithdrawalsPage.authenticate = { permissions: adminOnly };
+PickupWithdrawalsPage.authenticate = { permissions: adminAndTeam, domain: 'finances' };
 PickupWithdrawalsPage.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

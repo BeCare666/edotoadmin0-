@@ -253,10 +253,11 @@ export const useUserQuery = ({ id }: { id: string }) => {
   );
 };
 
-export const useUsersQuery = (params: Partial<QueryOptionsType>) => {
+// endpoint : GET users par défaut ; l'écran Clients lit admin/customers (étape 6, ouvert à l'équipe)
+export const useUsersQuery = (params: Partial<QueryOptionsType>, endpoint: string = API_ENDPOINTS.USERS) => {
   const { data, isLoading, error } = useQuery<UserPaginator, Error>(
-    [API_ENDPOINTS.USERS, params],
-    () => userClient.fetchUsers(params),
+    [endpoint, params],
+    () => (endpoint === API_ENDPOINTS.USERS ? userClient.fetchUsers(params) : userClient.fetchUsersFrom(endpoint, params)),
     {
       keepPreviousData: true,
     }

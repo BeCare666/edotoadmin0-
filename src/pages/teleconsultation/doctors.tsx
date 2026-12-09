@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import EdotoFilterBar, { FilterValues } from '@/components/filters/edoto-filter-bar';
 import { apiCall } from '@/components/campaign/campaign-api';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { Field, Modal, PageHead, Pill, inputClass, when } from '@/components/teleconsultation/tc-ui';
 
 // Médecins de la téléconsultation (19/10/2026) : fiche créée ici, puis invitation par e-mail (lien de 7 jours)
@@ -68,6 +69,8 @@ function ScheduleEditor({ rules, onChange }: { rules: Rule[]; onChange: (r: Rule
 }
 
 export default function TeleconsultationDoctors() {
+  // Équipe (étape 6) : « Gérer » crée, modifie, invite, désactive ou annule ; « Voir » lit seulement
+  const { canManage } = useDomainAccess('teleconsultation');
   const [rows, setRows] = useState<Doctor[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -163,7 +166,7 @@ export default function TeleconsultationDoctors() {
         eyebrow="Téléconsultation"
         title="Médecins"
         subtitle="Ajoutez un médecin avec ses heures disponibles puis envoyez son invitation : il choisit son mot de passe, peut ajuster ses disponibilités et reçoit les rendez-vous dans son espace médecin du site."
-        action={<button onClick={() => openNew()} className="rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white transition hover:bg-accent">+ Ajouter un médecin</button>}
+        action={canManage && <button onClick={() => openNew()} className="rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white transition hover:bg-accent">+ Ajouter un médecin</button>}
       />
 
       {/* Médecin E.doto family : couvre toutes les heures où aucun autre médecin n'est libre */}
@@ -183,7 +186,7 @@ export default function TeleconsultationDoctors() {
               <p className="mt-1 text-sm text-[#1A1814]">Aucun médecin E.doto family : les heures sans médecin ne sont pas couvertes. Désignez-en un pour qu’un jeune trouve toujours un rendez-vous.</p>
             )}
           </div>
-          {house ? (
+          {!canManage ? null : house ? (
             <button onClick={() => openEdit(house)} className="shrink-0 rounded-xl border border-[#A0124A] px-4 py-2.5 text-sm font-semibold text-[#A0124A] hover:bg-white">Modifier sa fiche</button>
           ) : (
             <button onClick={() => openNew(true)} className="shrink-0 rounded-xl bg-[#A0124A] px-4 py-2.5 text-sm font-semibold text-white">Ajouter le médecin E.doto family</button>
@@ -250,7 +253,7 @@ export default function TeleconsultationDoctors() {
                 <div><p className="text-xs text-[#8A837A]">Terminés</p><p className="text-heading">{d.completed}</p></div>
               </div>
               {d.account_status === 'invited' && d.invited_at && <p className="mt-3 text-xs text-[#8A837A]">Invité le {when(d.invited_at)}</p>}
-              <div className="mt-4 flex flex-wrap gap-2">
+              {canManage && <div className="mt-4 flex flex-wrap gap-2">
                 <button onClick={() => openEdit(d)} className="rounded-xl border border-[#E9E5DF] px-3.5 py-2 text-sm text-heading hover:border-heading">Modifier et heures</button>
                 {d.account_status !== 'active' && (
                   <button disabled={busy === `inv${d.id}`} onClick={() => run(`inv${d.id}`, `admin/teleconsultation/doctors/${d.id}/invite`, { method: 'POST' })} className="rounded-xl bg-heading px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50">
@@ -260,7 +263,7 @@ export default function TeleconsultationDoctors() {
                 {!d.is_house && <button disabled={busy === `act${d.id}`} onClick={() => run(`act${d.id}`, `admin/teleconsultation/doctors/${d.id}/active`, { method: 'PATCH', body: JSON.stringify({ active: !d.is_active }) })} className={`rounded-xl px-3.5 py-2 text-sm ${d.is_active ? 'text-[#9B2C2C] hover:bg-red-50' : 'text-emerald-700 hover:bg-emerald-50'}`}>
                   {d.is_active ? 'Désactiver' : 'Réactiver'}
                 </button>}
-              </div>
+              </div>}
             </div>
           ))}
         </div>
@@ -317,7 +320,7 @@ export default function TeleconsultationDoctors() {
   );
 }
 
-TeleconsultationDoctors.authenticate = { permissions: adminOnly };
+TeleconsultationDoctors.authenticate = { permissions: adminAndTeam, domain: 'teleconsultation' };
 TeleconsultationDoctors.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

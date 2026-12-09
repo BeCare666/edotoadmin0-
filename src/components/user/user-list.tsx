@@ -12,6 +12,7 @@ import {
   UserPaginator,
 } from '@/types';
 import { useMeQuery } from '@/data/user';
+import { useDomainAccess } from '@/utils/team-access';
 import { useTranslation } from 'next-i18next';
 import { useIsRTL } from '@/utils/locals';
 import { useState } from 'react';
@@ -26,6 +27,8 @@ type IProps = {
   onPagination: (current: number) => void;
   onSort: (current: any) => void;
   onOrder: (current: string) => void;
+  // Écran Clients (étape 6) : blocage par admin/customers, sans « Rendre admin », boutons en « Gérer » seulement
+  customerOnly?: boolean;
 };
 
 const UserList = ({
@@ -34,8 +37,10 @@ const UserList = ({
   onPagination,
   onSort,
   onOrder,
+  customerOnly = false,
 }: IProps) => {
   const { t } = useTranslation();
+  const { canManage } = useDomainAccess('customers');
   const { alignLeft } = useIsRTL();
 
   const [sortingObj, setSortingObj] = useState<{
@@ -212,13 +217,14 @@ const UserList = ({
         const { data } = useMeQuery();
         return (
           <>
-            {data?.id != id && (
+            {data?.id != id && (!customerOnly || canManage) && (
               <ActionButtons
                 id={id}
                 userStatus={true}
                 isUserActive={is_active}
                 showAddWalletPoints={false}
-                showMakeAdminButton={true}
+                showMakeAdminButton={!customerOnly}
+                customerOnly={customerOnly}
               />
             )}
           </>

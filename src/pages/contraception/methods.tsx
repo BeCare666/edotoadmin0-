@@ -6,7 +6,8 @@ import Layout from '@/components/layouts/admin';
 import EdotoFilterBar, { FilterValues } from '@/components/filters/edoto-filter-bar';
 import { apiCall } from '@/components/campaign/campaign-api';
 import { uploadClient } from '@/data/client/upload';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { Field, Modal, PageHead, Pill, inputClass } from '@/components/teleconsultation/tc-ui';
 import { siteImage } from '@/components/contraception/contra-ui';
 
@@ -24,6 +25,8 @@ const EMPTY = {
 type Form = typeof EMPTY;
 
 export default function ContraceptionMethods() {
+  // Équipe (étape 6) : « Gérer » accepte, refuse, suit et modifie les fiches ; « Voir » lit seulement
+  const { canManage } = useDomainAccess('contraception');
   const [rows, setRows] = useState<Method[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -131,7 +134,7 @@ export default function ContraceptionMethods() {
         action={
           <div className="flex flex-wrap gap-2">
             <Link href="/contraception" className="rounded-2xl border border-heading px-5 py-3 text-sm font-semibold text-heading">Demandes d’adoption</Link>
-            <button onClick={() => edit()} className="rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white transition hover:bg-accent">+ Ajouter un contraceptif</button>
+            {canManage && <button onClick={() => edit()} className="rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white transition hover:bg-accent">+ Ajouter un contraceptif</button>}
           </div>
         }
       />
@@ -189,12 +192,12 @@ export default function ContraceptionMethods() {
                 <p className="font-serif text-xl text-heading">{m.name}</p>
                 <p className="mt-1 line-clamp-2 text-sm text-body">{m.summary}</p>
                 <p className="mt-3 text-xs text-[#8A837A]">{m.requests} demande{m.requests > 1 ? 's' : ''} · ordre {m.sort_order}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
+                {canManage && <div className="mt-4 flex flex-wrap gap-2">
                   <button onClick={() => edit(m)} className="rounded-xl border border-[#E9E5DF] px-3.5 py-2 text-sm text-heading hover:border-heading">Modifier</button>
                   <button disabled={busy === `act${m.id}`} onClick={() => toggle(m)} className={`rounded-xl px-3.5 py-2 text-sm ${m.is_active ? 'text-[#9B2C2C] hover:bg-red-50' : 'text-emerald-700 hover:bg-emerald-50'}`}>
                     {m.is_active ? 'Masquer du site' : 'Afficher sur le site'}
                   </button>
-                </div>
+                </div>}
               </div>
             </div>
           ))}
@@ -275,7 +278,7 @@ export default function ContraceptionMethods() {
   );
 }
 
-ContraceptionMethods.authenticate = { permissions: adminOnly };
+ContraceptionMethods.authenticate = { permissions: adminAndTeam, domain: 'contraception' };
 ContraceptionMethods.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

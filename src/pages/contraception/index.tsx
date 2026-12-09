@@ -5,7 +5,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
 import { apiCall } from '@/components/campaign/campaign-api';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { Field, Modal, PageHead, Pill, Stat, inputClass, when } from '@/components/teleconsultation/tc-ui';
 import { siteImage } from '@/components/contraception/contra-ui';
 
@@ -42,6 +43,8 @@ function StepsList({ steps }: { steps: any[] }) {
 }
 
 export default function ContraceptionRequests() {
+  // Équipe (étape 6) : « Gérer » accepte, refuse, suit et modifie les fiches ; « Voir » lit seulement
+  const { canManage } = useDomainAccess('contraception');
   const [data, setData] = useState<any>(null);
   const [summary, setSummary] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -213,7 +216,7 @@ export default function ContraceptionRequests() {
             </div>
           </div>
 
-          {detail.status === 'pending' && (
+          {detail.status === 'pending' && canManage && (
             <div className="mt-6 rounded-2xl border border-[#E9E5DF] p-4">
               {!decision ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -260,10 +263,10 @@ export default function ContraceptionRequests() {
 
           <div className="mt-6 rounded-2xl border border-[#E9E5DF] p-4">
             <p className="font-medium text-heading">Rapports de suivi (étape 7)</p>
-            <div className="mt-3 flex gap-2">
+            {canManage && <div className="mt-3 flex gap-2">
               <textarea rows={2} value={form.followup} onChange={(e) => setForm((f) => ({ ...f, followup: e.target.value.slice(0, 2000) }))} placeholder="Ajouter un rapport (visible par le jeune)" className={inputClass} />
               <button disabled={!!busy || !form.followup.trim()} onClick={() => act('followup', 'followups', { content: form.followup })} className="shrink-0 self-start rounded-xl bg-heading px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">Ajouter</button>
-            </div>
+            </div>}
             {detail.followups?.length > 0 ? (
               <ul className="mt-3 space-y-2">
                 {detail.followups.map((f: any) => (
@@ -283,7 +286,7 @@ export default function ContraceptionRequests() {
   );
 }
 
-ContraceptionRequests.authenticate = { permissions: adminOnly };
+ContraceptionRequests.authenticate = { permissions: adminAndTeam, domain: 'contraception' };
 ContraceptionRequests.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

@@ -3,7 +3,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import Layout from '@/components/layouts/admin';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
 import { apiCall } from '@/components/campaign/campaign-api';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
 import { PageHead, Pager, Pill, when } from '@/components/teleconsultation/tc-ui';
 
 // Orientations par code QR (19/10/2026) : suivi des jeunes orientés vers un centre. Le contenu médical
@@ -115,7 +115,7 @@ export default function TeleconsultationReferrals() {
   );
 }
 
-TeleconsultationReferrals.authenticate = { permissions: adminOnly };
+TeleconsultationReferrals.authenticate = { permissions: adminAndTeam, domain: 'teleconsultation' };
 TeleconsultationReferrals.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

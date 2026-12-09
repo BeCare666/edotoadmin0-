@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import PageHeading from '@/components/common/page-heading';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { apiCall, fcfa } from '@/components/campaign/campaign-api';
 
 type Type = 'orders' | 'kits';
@@ -41,7 +42,8 @@ interface Payout {
 
 const input = 'w-full rounded-md border border-border-200 px-3 py-2 text-sm focus:border-accent focus:outline-none';
 
-function PayoutModal({ point, onClose, onSaved }: { point: Point; onClose: () => void; onSaved: () => Promise<void> }) {
+// canPay : super admin seulement (finances en « Voir » pour l'équipe, étape 6) ; le membre lit l'historique
+function PayoutModal({ point, canPay, onClose, onSaved }: { point: Point; canPay: boolean; onClose: () => void; onSaved: () => Promise<void> }) {
   const [info, setInfo] = useState<{ earned: number; paid: number; balance: number; payouts: Payout[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ amount: '', method: 'mobile_money', reference: '', paid_at: new Date().toISOString().slice(0, 10), note: '' });
@@ -94,7 +96,7 @@ function PayoutModal({ point, onClose, onSaved }: { point: Point; onClose: () =>
               <div><p className="text-body">Versé</p><p className="font-semibold text-heading">{fcfa(info.paid)}</p></div>
               <div><p className="text-body">Reste à verser</p><p className="font-semibold text-accent">{fcfa(info.balance)}</p></div>
             </div>
-            {info.balance > 0 ? (
+            {!canPay ? null : info.balance > 0 ? (
               <form onSubmit={submit} className="mt-5 space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <label className="text-sm text-body">Montant (FCFA)
@@ -207,6 +209,8 @@ export default function CommissionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [paying, setPaying] = useState<Point | null>(null);
+  // Équipe (étape 6) : finances en « Voir » seulement ; taux et versements restent au super admin
+  const { canManage } = useDomainAccess('finances');
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 300);
@@ -267,7 +271,7 @@ export default function CommissionsPage() {
         </p>
       </Card>
 
-      <div className="mb-8 grid gap-6 md:grid-cols-2">
+      {canManage && <div className="mb-8 grid gap-6 md:grid-cols-2">
         <ApplyCard
           type="orders" title="Commandes : pourcentage" unit="%" help="Pourcentage du montant des produits de chaque commande retirée."
           defaultValue={data?.settings.order_rate_percent ?? 0} selectedCount={checked.size} onApply={apply}
@@ -276,14 +280,14 @@ export default function CommissionsPage() {
           type="kits" title="Kits de campagne : prix par kit" unit="FCFA" help="Montant fixe pour chaque kit retiré."
           defaultValue={data?.settings.kit_amount ?? 0} selectedCount={checked.size} onApply={apply}
         />
-      </div>
+      </div>}
 
       <Card className="overflow-x-auto p-0">
         <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
           <input className={`${input} md:max-w-sm`} placeholder="Rechercher un point (nom, e-mail, adresse)…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher un point de retrait" />
-          <span className="text-sm text-body md:ms-auto">
+          {canManage && <span className="text-sm text-body md:ms-auto">
             {checked.size} coché(s){checked.size > 0 && <button onClick={() => setChecked(new Set())} className="ms-2 text-accent hover:underline">Tout décocher</button>}
-          </span>
+          </span>}
         </div>
         {error ? (
           <p className="p-6 text-sm text-red-600">{error}</p>
@@ -295,7 +299,7 @@ export default function CommissionsPage() {
           <table className="w-full min-w-[1000px] text-left text-sm">
             <thead className="border-y border-border-200 text-xs uppercase tracking-wider text-body">
               <tr>
-                <th className="px-4 py-3"><input type="checkbox" checked={allVisibleChecked} onChange={toggleAllVisible} aria-label="Cocher tous les points affichés" /></th>
+                {canManage && <th className="px-4 py-3"><input type="checkbox" checked={allVisibleChecked} onChange={toggleAllVisible} aria-label="Cocher tous les points affichés" /></th>}
                 <th className="px-4 py-3 font-semibold">Point de retrait</th>
                 <th className="px-4 py-3 font-semibold">% commandes</th>
                 <th className="px-4 py-3 font-semibold">Prix par kit</th>
@@ -310,7 +314,7 @@ export default function CommissionsPage() {
             <tbody>
               {data.points.map((p) => (
                 <tr key={p.id} className="border-b border-border-200 last:border-0">
-                  <td className="px-4 py-3"><input type="checkbox" checked={checked.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Cocher ${p.name}`} /></td>
+                  {canManage && <td className="px-4 py-3"><input type="checkbox" checked={checked.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Cocher ${p.name}`} /></td>}
                   <td className="px-4 py-3">
                     <div className="font-medium text-heading">{p.name}{p.status === 'blocked' && <span className="ms-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-700">Bloqué</span>}</div>
                     <div className="text-xs text-body">{p.pickup_address || p.email}</div>
@@ -336,7 +340,7 @@ export default function CommissionsPage() {
             </tbody>
             <tfoot className="bg-gray-50 text-heading">
               <tr>
-                <td className="px-4 py-3" colSpan={4}><strong>Total ({data.points.length} points)</strong></td>
+                <td className="px-4 py-3" colSpan={canManage ? 4 : 3}><strong>Total ({data.points.length} points)</strong></td>
                 <td className="px-4 py-3">{fcfa(totals.orders)}</td>
                 <td className="px-4 py-3">{fcfa(totals.kits)}</td>
                 <td className="px-4 py-3 text-right font-semibold">{fcfa(totals.orders + totals.kits)}</td>
@@ -348,12 +352,12 @@ export default function CommissionsPage() {
           </table>
         )}
       </Card>
-      {paying && <PayoutModal point={paying} onClose={() => setPaying(null)} onSaved={load} />}
+      {paying && <PayoutModal point={paying} canPay={canManage} onClose={() => setPaying(null)} onSaved={load} />}
     </>
   );
 }
 
-CommissionsPage.authenticate = { permissions: adminOnly };
+CommissionsPage.authenticate = { permissions: adminAndTeam, domain: 'finances' };
 CommissionsPage.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({
