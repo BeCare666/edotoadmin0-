@@ -1,7 +1,7 @@
 import Layout from '@/components/layouts/admin';
 import ProductsBrowser from '@/components/product/products-browser';
 import { useMeQuery } from '@/data/user';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 
 // Rupture et stock faible (19/10/2026) : stock de 9 ou moins, avec recherche, catégories et tri réels.
@@ -11,7 +11,8 @@ export default function ProductStockPage() {
   return <ProductsBrowser createHref={shopSlug ? `/${shopSlug}/products/create` : undefined} fixedFilters={{ stock: 'alert' }} title="Rupture et stock faible" subtitle="Produits à 9 unités ou moins." />;
 }
 ProductStockPage.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'shop',
 };
 ProductStockPage.Layout = Layout;
 

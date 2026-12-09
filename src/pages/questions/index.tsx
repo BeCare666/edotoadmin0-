@@ -7,7 +7,7 @@ import { SortOrder } from '@/types';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { useQuestionsQuery } from '@/data/question';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
 import EdotoFilterBar from '@/components/filters/edoto-filter-bar';
 
 // Questions (19/10/2026) : recherche réelle dans la question et la réponse ; barre conservée pendant le chargement.
@@ -58,7 +58,8 @@ export default function Questions() {
 }
 
 Questions.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'reviews',
 };
 Questions.Layout = Layout;
 

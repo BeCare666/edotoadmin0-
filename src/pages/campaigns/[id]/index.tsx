@@ -6,7 +6,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import PageHeading from '@/components/common/page-heading';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { apiCall, downloadFile, fcfa, formatDate, STATUS_BADGE } from '@/components/campaign/campaign-api';
 
 const th = 'px-4 py-2 font-semibold';
@@ -51,6 +52,9 @@ export default function CampaignDetailPage() {
   const [c, setC] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  // Équipe (étape 5) : l'export reste au super admin ; chaque lien suit l'accès de son domaine
+  const { member, canManage } = useDomainAccess('campaigns');
+  const kits = useDomainAccess('kit_requests');
 
   useEffect(() => {
     if (!router.isReady || !id) return;
@@ -84,11 +88,13 @@ export default function CampaignDetailPage() {
           </div>
         </div>
         <div className="flex gap-2">
-          <button onClick={exportOne} disabled={exporting} className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
-            {exporting ? 'Export…' : 'Télécharger l’Excel'}
-          </button>
-          <Link href={`/campaign-requests?campaign_id=${c.id}`} className="rounded-md border border-border-200 px-4 py-2 text-sm font-semibold text-heading hover:border-accent">Demandes de kit</Link>
-          <Link href={`/campaigns/${c.id}/edit`} className="rounded-md border border-border-200 px-4 py-2 text-sm font-semibold text-heading hover:border-accent">Modifier</Link>
+          {!member && (
+            <button onClick={exportOne} disabled={exporting} className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
+              {exporting ? 'Export…' : 'Télécharger l’Excel'}
+            </button>
+          )}
+          {kits.canView && <Link href={`/campaign-requests?campaign_id=${c.id}`} className="rounded-md border border-border-200 px-4 py-2 text-sm font-semibold text-heading hover:border-accent">Demandes de kit</Link>}
+          {canManage && <Link href={`/campaigns/${c.id}/edit`} className="rounded-md border border-border-200 px-4 py-2 text-sm font-semibold text-heading hover:border-accent">Modifier</Link>}
         </div>
       </Card>
 
@@ -171,7 +177,7 @@ export default function CampaignDetailPage() {
   );
 }
 
-CampaignDetailPage.authenticate = { permissions: adminOnly };
+CampaignDetailPage.authenticate = { permissions: adminAndTeam, domain: 'campaigns' };
 CampaignDetailPage.Layout = Layout;
 
 export const getServerSideProps = async ({ locale }: any) => ({

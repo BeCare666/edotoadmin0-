@@ -8,6 +8,7 @@ import TitleWithSort from '@/components/ui/title-with-sort';
 import { MappedPaginatorInfo, Tag } from '@/types';
 import LanguageSwitcher from '@/components/ui/lang-action/action';
 import { Routes } from '@/config/routes';
+import { useDomainAccess } from '@/utils/team-access';
 import { NoDataFound } from '@/components/icons/no-data-found';
 
 export type IProps = {
@@ -20,6 +21,8 @@ export type IProps = {
 
 const TagList = ({ tags, onPagination, onSort, onOrder, paginatorInfo }: IProps) => {
   const { t } = useTranslation();
+  // Équipe (étape 5) : « Gérer » modifie ; la suppression reste au super admin
+  const { member, canManage } = useDomainAccess('shop');
   const { alignLeft, alignRight } = useIsRTL();
   //console.log("TAGS =", tags);
   const [sortingObj, setSortingObj] = useState<{
@@ -94,7 +97,8 @@ const TagList = ({ tags, onPagination, onSort, onOrder, paginatorInfo }: IProps)
         <LanguageSwitcher
           slug={slug}
           record={record}
-          deleteModalView="DELETE_TAG"
+          deleteModalView={member ? false : 'DELETE_TAG'}
+          editable={canManage}
           routes={Routes?.tag}
         />
       ),

@@ -5,7 +5,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import PageHeading from '@/components/common/page-heading';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { apiCall } from '@/components/campaign/campaign-api';
 
 type Status = '' | 'pending' | 'approved' | 'rejected';
@@ -28,6 +29,9 @@ export default function SponsorExportsPage() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [rejecting, setRejecting] = useState<{ id: number; reason: string } | null>(null);
+  // Équipe (étape 5) : consultation seulement ; accepter ou refuser un export reste au super admin
+  const { member } = useDomainAccess('sponsors');
+  const campaigns = useDomainAccess('campaigns');
 
   const load = useCallback(async () => {
     setError(null);
@@ -102,7 +106,7 @@ export default function SponsorExportsPage() {
             <tbody className="divide-y divide-border-100">
               {rows.map((r) => (
                 <tr key={r.id} className="align-top">
-                  <td className="px-6 py-4"><Link href={`/campaigns/${r.campaign_id}`} className="font-medium text-heading hover:text-accent">{r.campaign_title}</Link></td>
+                  <td className="px-6 py-4">{campaigns.canView ? <Link href={`/campaigns/${r.campaign_id}`} className="font-medium text-heading hover:text-accent">{r.campaign_title}</Link> : <span className="font-medium text-heading">{r.campaign_title}</span>}</td>
                   <td className="px-6 py-4"><div className="text-heading">{r.sponsor_name}</div><div className="text-xs text-body">{r.sponsor_email}</div></td>
                   <td className="px-6 py-4 text-body">{new Date(r.requested_at).toLocaleString('fr-FR')}</td>
                   <td className="px-6 py-4">
@@ -111,7 +115,7 @@ export default function SponsorExportsPage() {
                     {r.status === 'rejected' && r.reason && <div className="mt-1 text-xs text-red-700">Motif : {r.reason}</div>}
                   </td>
                   <td className="px-6 py-4 text-right">
-                    {r.status === 'pending' && (
+                    {r.status === 'pending' && !member && (
                       rejecting?.id === r.id ? (
                         <div className="ms-auto flex max-w-xs flex-col gap-2">
                           <textarea rows={2} maxLength={500} placeholder="Motif du refus (obligatoire)" value={rejecting?.reason ?? ''}
@@ -143,7 +147,7 @@ export default function SponsorExportsPage() {
   );
 }
 
-SponsorExportsPage.authenticate = { permissions: adminOnly };
+SponsorExportsPage.authenticate = { permissions: adminAndTeam, domain: 'sponsors' };
 SponsorExportsPage.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

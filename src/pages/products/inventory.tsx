@@ -1,7 +1,7 @@
 import Layout from '@/components/layouts/admin';
 import ProductsBrowser from '@/components/product/products-browser';
 import { useMeQuery } from '@/data/user';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 
 // Inventaire (19/10/2026) : tableau d'inventaire avec les filtres réels du catalogue.
@@ -11,7 +11,8 @@ export default function ProductInventoryPage() {
   return <ProductsBrowser createHref={shopSlug ? `/${shopSlug}/products/create` : undefined} variant="inventory" title="Inventaire" subtitle="Quantités en stock de tout le catalogue." />;
 }
 ProductInventoryPage.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'shop',
 };
 ProductInventoryPage.Layout = Layout;
 

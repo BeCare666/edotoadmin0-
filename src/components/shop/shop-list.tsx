@@ -20,6 +20,7 @@ import { useTranslation } from 'next-i18next';
 import { useState } from 'react';
 import { getAuthCredentials } from '@/utils/auth-utils';
 import { SUPER_ADMIN } from '@/utils/constants';
+import { useDomainAccess } from '@/utils/team-access';
 
 type IProps = {
   shops: Shop[] | undefined;
@@ -44,6 +45,8 @@ const ShopList = ({
   const { t } = useTranslation();
   const { alignLeft, alignRight } = useIsRTL();
   const { permissions } = getAuthCredentials();
+  // Équipe (étape 5) : boutiques en lecture seule, sans le tableau de bord de la boutique
+  const { member } = useDomainAccess('shop');
   const [sortingObj, setSortingObj] = useState<{
     sort: SortOrder;
     column: string | null;
@@ -97,11 +100,15 @@ const ShopList = ({
       render: (name: any, record: Shop) => (
         <div className="flex items-center gap-3">
           <ShopLogoTableCell record={record} name={name} />
-          <Link href={`/${record.slug}`}>
-            <span className="truncate whitespace-nowrap font-medium text-gray-900 hover:text-accent transition-colors">
-              {name}
-            </span>
-          </Link>
+          {member ? (
+            <span className="truncate whitespace-nowrap font-medium text-gray-900">{name}</span>
+          ) : (
+            <Link href={`/${record.slug}`}>
+              <span className="truncate whitespace-nowrap font-medium text-gray-900 hover:text-accent transition-colors">
+                {name}
+              </span>
+            </Link>
+          )}
         </div>
       ),
     },

@@ -8,7 +8,8 @@ import Loader from '@/components/ui/loader/loader';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import TagList from '@/components/tag/tag-list';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { SortOrder, Type } from '@/types';
 import { Routes } from '@/config/routes';
 import { useTagsQuery } from '@/data/tag';
@@ -19,6 +20,8 @@ import TypeFilter from '@/components/category/type-filter';
 
 export default function Tags() {
   const { t } = useTranslation();
+  // Équipe (étape 5) : « Gérer » ajoute une étiquette
+  const { canManage } = useDomainAccess('shop');
   const { locale } = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [type, setType] = useState('');
@@ -72,7 +75,7 @@ export default function Tags() {
             }}
           />
 
-          {['fr', 'en', 'es', 'ar', 'it','cn'].includes(locale!) && (
+          {canManage && ['fr', 'en', 'es', 'ar', 'it','cn'].includes(locale!) && (
             <LinkButton
               href={`${Routes.tag.create}`}
               className="h-12 w-full md:w-auto md:ms-6"
@@ -99,7 +102,8 @@ export default function Tags() {
   );
 }
 Tags.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'shop',
 };
 Tags.Layout = Layout;
 

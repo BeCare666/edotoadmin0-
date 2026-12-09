@@ -5,7 +5,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import PageHeading from '@/components/common/page-heading';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
 import CampaignForm, { CampaignFormValues } from '@/components/campaign/campaign-form';
 import { apiCall } from '@/components/campaign/campaign-api';
 
@@ -69,7 +69,7 @@ export default function CreateCampaignPage() {
   );
 }
 
-CreateCampaignPage.authenticate = { permissions: adminOnly };
+CreateCampaignPage.authenticate = { permissions: adminAndTeam, domain: 'campaigns', level: 'manage' };
 CreateCampaignPage.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

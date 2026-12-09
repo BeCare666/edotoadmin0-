@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import Card from '@/components/common/card';
 import { apiCall } from '@/components/campaign/campaign-api';
+import { useDomainAccess } from '@/utils/team-access';
 
 // Informations du site (B5, 30/10/2026) : API GET /site-info, PUT /admin/site-info.
 // Regroupées le 02/11/2026 dans Paramètres → Simples.
@@ -25,6 +26,8 @@ export default function SiteInfoForm() {
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Équipe (étape 5) : « Gérer » enregistre ; « Voir » consulte
+  const { canManage } = useDomainAccess('appearance');
 
   const fill = (data: any) => {
     const next = { ...EMPTY };
@@ -102,11 +105,11 @@ export default function SiteInfoForm() {
             </div>
           </Card>
 
-          <div className="text-end">
+          {canManage && <div className="text-end">
             <button type="submit" disabled={busy} className="rounded-md bg-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
               {busy ? 'Enregistrement…' : 'Enregistrer'}
             </button>
-          </div>
+          </div>}
         </form>
       )}
     </>

@@ -25,6 +25,7 @@ import { LikeIcon } from '@/components/icons/like-icon';
 import { DislikeIcon } from '@/components/icons/dislike-icon';
 import Link from 'next/link';
 import { Routes } from '@/config/routes';
+import { useDomainAccess } from '@/utils/team-access';
 
 export type IProps = {
   questions: Question[] | undefined;
@@ -47,6 +48,8 @@ const QuestionList = ({
   const {
     query: { shop },
   } = router;
+  // Équipe (étape 5) : « Gérer » répond aux questions ; la suppression reste au super admin
+  const { member, canManage } = useDomainAccess('reviews');
 
   const [sortingObj, setSortingObj] = useState<{
     sort: SortOrder;
@@ -202,8 +205,8 @@ const QuestionList = ({
         return (
           <ActionButtons
             id={id}
-            editModalView="REPLY_QUESTION"
-            deleteModalView={!shop ? 'DELETE_QUESTION' : false}
+            editModalView={canManage ? 'REPLY_QUESTION' : false}
+            deleteModalView={!shop && !member ? 'DELETE_QUESTION' : false}
           />
         );
       },

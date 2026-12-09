@@ -7,7 +7,7 @@ import { SortOrder } from '@/types';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { useReviewsQuery } from '@/data/review';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
 
 // Avis (19/10/2026) : recherche (produit, client, commentaire), note et période réellement appliquées par l'API.
@@ -86,7 +86,8 @@ export default function Reviews() {
   );
 }
 Reviews.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'reviews',
 };
 Reviews.Layout = Layout;
 

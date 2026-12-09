@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { apiCall } from '@/components/campaign/campaign-api';
 import { SITE_FONTS, adjustFor, applySiteFont } from '@/utils/site-font';
 
@@ -16,6 +17,8 @@ const SAMPLE_TEXT = 'Commandez vos produits en toute discrétion et retirez-les 
 export default function SiteFontPage() {
   const [current, setCurrent] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  // Équipe (étape 5) : « Gérer » applique une police ; « Voir » consulte
+  const { canManage } = useDomainAccess('appearance');
 
   useEffect(() => {
     apiCall('site-appearance').then((d) => setCurrent(d.font)).catch(() => setCurrent('poppins'));
@@ -77,7 +80,7 @@ export default function SiteFontPage() {
               <p className="mt-5 text-2xl font-semibold leading-tight text-heading">{SAMPLE_TITLE}</p>
               <p className="mt-3 text-sm leading-relaxed text-body">{SAMPLE_TEXT}</p>
               <p className="mt-3 text-sm text-heading">12 000+ · 2 500 FCFA · Abomey-Calavi</p>
-              <div className="mt-auto pt-6">
+              {canManage && <div className="mt-auto pt-6">
                 <button
                   type="button"
                   disabled={active || saving !== null || current === null}
@@ -86,7 +89,7 @@ export default function SiteFontPage() {
                 >
                   {saving === f.key ? 'Application…' : active ? 'Appliquée' : 'Appliquer à tout le site'}
                 </button>
-              </div>
+              </div>}
             </div>
           );
         })}
@@ -96,7 +99,8 @@ export default function SiteFontPage() {
 }
 
 SiteFontPage.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'appearance',
 };
 SiteFontPage.Layout = Layout;
 

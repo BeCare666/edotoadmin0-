@@ -6,10 +6,11 @@ import AccessDeniedPage from '@/components/common/access-denied';
 import { Routes } from '@/config/routes';
 import { useTeamAccess } from '@/utils/team-access';
 
-// Page ouverte à l'équipe (authenticate.domain) : un membre doit avoir au moins « Voir » sur ce domaine
-const TeamGate: React.FC<{ domain: string; children?: React.ReactNode }> = ({ domain, children }) => {
+// Page ouverte à l'équipe (authenticate.domain) : un membre doit avoir au moins « Voir » sur ce domaine,
+// « Gérer » si la page ne sert qu'à modifier (authenticate.level = 'manage', étape 5)
+const TeamGate: React.FC<{ domain: string; level?: 'view' | 'manage'; children?: React.ReactNode }> = ({ domain, level, children }) => {
   const { member, access, error } = useTeamAccess();
-  if (!member || access?.[domain]) return <>{children}</>;
+  if (!member || (level === 'manage' ? access?.[domain] === 'manage' : access?.[domain])) return <>{children}</>;
   if (!access && !error) return <Loader showText={false} />;
   return <AccessDeniedPage />;
 };
@@ -30,7 +31,7 @@ const PrivateRoute: React.FC<{
   }, [isUser]);
 
   if (isUser && hasPermission) {
-    return authProps.domain ? <TeamGate domain={authProps.domain}>{children}</TeamGate> : <>{children}</>;
+    return authProps.domain ? <TeamGate domain={authProps.domain} level={authProps.level}>{children}</TeamGate> : <>{children}</>;
   }
   if (isUser && !hasPermission) {
     return <AccessDeniedPage />;

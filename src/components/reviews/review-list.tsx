@@ -18,6 +18,7 @@ import { StarIcon } from '@/components/icons/star-icon';
 import { NoDataFound } from '@/components/icons/no-data-found';
 import { useModalAction } from '@/components/ui/modal/modal.context';
 import Link from 'next/link';
+import { useDomainAccess } from '@/utils/team-access';
 
 export type IProps = {
   reviews: Review[] | undefined;
@@ -38,6 +39,8 @@ const ReviewList = ({
   const router = useRouter();
   const { alignLeft, alignRight } = useIsRTL();
   const { openModal } = useModalAction();
+  // Équipe (étape 5) : la suppression d'un avis reste au super admin
+  const { member } = useDomainAccess('reviews');
 
   const [sortingObj, setSortingObj] = useState<{
     sort: SortOrder;
@@ -228,6 +231,7 @@ const ReviewList = ({
             </button>
           );
         }
+        if (member) return null;
         return <ActionButtons id={id} deleteModalView="DELETE_REVIEW" />;
       },
     },

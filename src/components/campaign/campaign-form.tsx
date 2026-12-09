@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import Card from '@/components/common/card';
 import { apiCall, BENIN_CITIES, fcfa } from './campaign-api';
 import { intInput, MAX_AGE, MIN_AGE, TARGET_SEX_OPTIONS } from '@/utils/field-rules';
+import { useDomainAccess } from '@/utils/team-access';
 
 interface Sponsor {
   id: number;
@@ -65,6 +66,8 @@ export default function CampaignForm({ campaignId, initial, proposalId }: { camp
   const [addSponsorId, setAddSponsorId] = useState('');
   const [newSponsor, setNewSponsor] = useState<{ open: boolean; name: string; email: string; busy: boolean }>({ open: false, name: '', email: '', busy: false });
   const [saving, setSaving] = useState(false);
+  // Équipe (étape 5) : sans l'accès Sponsors « Gérer », on choisit un sponsor existant (nom seul) sans en créer
+  const sponsorsAccess = useDomainAccess('sponsors');
 
   useEffect(() => {
     apiCall('admin/sponsors').then(setSponsors).catch((e) => toast.error(e.message));
@@ -327,16 +330,18 @@ export default function CampaignForm({ campaignId, initial, proposalId }: { camp
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <select className={`${input} w-auto min-w-[220px]`} value={addSponsorId} onChange={(e) => setAddSponsorId(e.target.value)} aria-label="Choisir un sponsor existant">
             <option value="">Choisir un sponsor existant…</option>
-            {available.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.email})</option>)}
+            {available.map((s) => <option key={s.id} value={s.id}>{s.name}{s.email ? ` (${s.email})` : ''}</option>)}
           </select>
           <button type="button" onClick={addSponsor} disabled={!addSponsorId} className="rounded-md border border-border-200 px-4 py-2 text-sm font-semibold text-heading hover:border-accent disabled:opacity-50">
             Ajouter
           </button>
-          <button type="button" onClick={() => setNewSponsor((s) => ({ ...s, open: !s.open }))} className="text-sm font-semibold text-accent hover:underline">
-            + Nouveau sponsor
-          </button>
+          {sponsorsAccess.canManage && (
+            <button type="button" onClick={() => setNewSponsor((s) => ({ ...s, open: !s.open }))} className="text-sm font-semibold text-accent hover:underline">
+              + Nouveau sponsor
+            </button>
+          )}
         </div>
-        {newSponsor.open && (
+        {newSponsor.open && sponsorsAccess.canManage && (
           <div className="mt-3 flex flex-wrap items-end gap-2 rounded-md bg-gray-50 p-3">
             <input className={`${input} w-56`} placeholder="Nom" value={newSponsor.name} onChange={(e) => setNewSponsor((s) => ({ ...s, name: e.target.value }))} />
             <input className={`${input} w-64`} type="email" placeholder="E-mail" value={newSponsor.email} onChange={(e) => setNewSponsor((s) => ({ ...s, email: e.target.value }))} />

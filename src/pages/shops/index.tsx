@@ -9,7 +9,7 @@ import ShopsAdvancedFilter, {
 } from '@/components/shop/shops-advanced-filter';
 import { useState, useCallback, useMemo } from 'react';
 import Search from '@/components/common/search';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
 import { useShopsQuery } from '@/data/shop';
 import { SortOrder, Shop } from '@/types';
 import { useRouter } from 'next/router';
@@ -141,7 +141,8 @@ export default function AllShopPage() {
   );
 }
 AllShopPage.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'shop',
 };
 AllShopPage.Layout = Layout;
 

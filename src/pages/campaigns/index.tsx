@@ -5,7 +5,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { apiCall, CampaignStatus, downloadFile, fcfa, formatDate, STATUS_BADGE } from '@/components/campaign/campaign-api';
 
 interface CampaignRow {
@@ -40,6 +41,8 @@ const SORTS = [
 ];
 
 export default function CampaignsPage() {
+  // Équipe (étape 5) : « Gérer » crée et modifie ; suppression et export restent au super admin
+  const { member, canManage } = useDomainAccess('campaigns');
   const [status, setStatus] = useState<'' | CampaignStatus>('');
   const [search, setSearch] = useState('');
   const [values, setValues] = useState<FilterValues>(EMPTY);
@@ -124,12 +127,16 @@ export default function CampaignsPage() {
           <p className="mt-1 text-sm text-body">Statut calculé à partir des dates de début et de fin (heure du Bénin).</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={exportAll} disabled={exporting} className="rounded-2xl border border-border-200 bg-white px-5 py-3 text-sm font-semibold text-heading transition hover:border-heading disabled:opacity-50">
-            {exporting ? 'Export…' : 'Excel global'}
-          </button>
-          <Link href="/campaigns/create" className="rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-accent">
-            + Nouvelle campagne
-          </Link>
+          {!member && (
+            <button onClick={exportAll} disabled={exporting} className="rounded-2xl border border-border-200 bg-white px-5 py-3 text-sm font-semibold text-heading transition hover:border-heading disabled:opacity-50">
+              {exporting ? 'Export…' : 'Excel global'}
+            </button>
+          )}
+          {canManage && (
+            <Link href="/campaigns/create" className="rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-accent">
+              + Nouvelle campagne
+            </Link>
+          )}
         </div>
       </div>
 
@@ -200,15 +207,17 @@ export default function CampaignsPage() {
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <Link href={`/campaigns/${c.id}`} className="rounded-md border border-border-200 px-3 py-1.5 text-xs font-semibold text-heading hover:border-accent">Détail</Link>
-                        <Link href={`/campaigns/${c.id}/edit`} className="rounded-md border border-border-200 px-3 py-1.5 text-xs font-semibold text-heading hover:border-accent">Modifier</Link>
-                        <button
-                          onClick={() => remove(c)}
-                          disabled={busyId === c.id || c.registrations_count > 0}
-                          title={c.registrations_count > 0 ? 'Suppression impossible : la campagne a des inscrits' : undefined}
-                          className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:border-red-400 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          Supprimer
-                        </button>
+                        {canManage && <Link href={`/campaigns/${c.id}/edit`} className="rounded-md border border-border-200 px-3 py-1.5 text-xs font-semibold text-heading hover:border-accent">Modifier</Link>}
+                        {!member && (
+                          <button
+                            onClick={() => remove(c)}
+                            disabled={busyId === c.id || c.registrations_count > 0}
+                            title={c.registrations_count > 0 ? 'Suppression impossible : la campagne a des inscrits' : undefined}
+                            className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:border-red-400 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Supprimer
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -231,7 +240,7 @@ export default function CampaignsPage() {
   );
 }
 
-CampaignsPage.authenticate = { permissions: adminOnly };
+CampaignsPage.authenticate = { permissions: adminAndTeam, domain: 'campaigns' };
 CampaignsPage.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

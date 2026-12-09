@@ -25,6 +25,7 @@ import { useState } from 'react';
 import TitleWithSort from '@/components/ui/title-with-sort';
 import { Routes } from '@/config/routes';
 import LanguageSwitcher from '@/components/ui/lang-action/action';
+import { useDomainAccess } from '@/utils/team-access';
 import { PRODUCT_STATUS_LABEL } from '@/components/product/product-status';
 
 export type IProps = {
@@ -50,6 +51,8 @@ const ProductList = ({
   const router = useRouter();
   const { query: { shop } } = router;
   const { t } = useTranslation();
+  // Équipe (étape 5) : « Gérer » modifie ; la suppression reste au super admin
+  const { member, canManage } = useDomainAccess('shop');
   const { alignLeft, alignRight } = useIsRTL();
 
   const [sortingObj, setSortingObj] = useState<SortingObjType>({
@@ -269,7 +272,8 @@ const ProductList = ({
         <LanguageSwitcher
           slug={slug}
           record={record}
-          deleteModalView="DELETE_PRODUCT"
+          deleteModalView={member ? false : 'DELETE_PRODUCT'}
+          editable={canManage}
           routes={Routes?.product}
           enablePreviewMode
           isShop={Boolean(shop)}

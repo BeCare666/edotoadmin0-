@@ -19,6 +19,8 @@ export type LanguageSwitcherProps = {
   shopSlug?: string;
   couponApproveButton?: boolean;
   isCouponApprove?: boolean;
+  // Équipe (étape 5) : false masque le lien Modifier (accès « Voir »)
+  editable?: boolean;
 };
 
 export default function LanguageSwitcher({
@@ -32,6 +34,7 @@ export default function LanguageSwitcher({
   shopSlug,
   couponApproveButton,
   isCouponApprove,
+  editable = true,
 }: LanguageSwitcherProps) {
   const { enableMultiLang } = Config;
   const {
@@ -58,7 +61,7 @@ export default function LanguageSwitcher({
       ) : (
         <ActionButtons
           id={record?.id}
-          editUrl={routes.editWithoutLang(slug, shop)}
+          editUrl={editable ? routes.editWithoutLang(slug, shop) : undefined}
           previewUrl={preview}
           enablePreviewMode={enablePreviewMode}
           deleteModalView={deleteModalView}

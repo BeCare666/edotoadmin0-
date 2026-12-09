@@ -2,7 +2,7 @@ import { useTranslation } from 'next-i18next';
 import Layout from '@/components/layouts/admin';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import CreateOrUpdateTagForm from '@/components/tag/tag-form';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
 
 export default function CreateCategoriesPage() {
   const { t } = useTranslation();
@@ -18,7 +18,9 @@ export default function CreateCategoriesPage() {
   );
 }
 CreateCategoriesPage.authenticate = {
-  permissions: adminOnly,
+  permissions: adminAndTeam,
+  domain: 'shop',
+  level: 'manage',
 };
 CreateCategoriesPage.Layout = Layout;
 

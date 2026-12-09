@@ -6,7 +6,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { apiCall, fcfa, formatDate } from '@/components/campaign/campaign-api';
 
 // Demandes de campagne des sponsors (15/10/2026) :
@@ -34,6 +35,8 @@ function Detail({ id, onClose, onChanged }: { id: number; onClose: () => void; o
   const [mode, setMode] = useState<'' | 'approve' | 'reject'>('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // Équipe (étape 5) : « Gérer » valide ou refuse une demande et crée la campagne ; « Voir » consulte
+  const { canManage } = useDomainAccess('campaigns');
 
   const load = useCallback(() => {
     setError(null);
@@ -114,7 +117,7 @@ function Detail({ id, onClose, onChanged }: { id: number; onClose: () => void; o
               </div>
             )}
 
-            {p.status === 'pending' && (
+            {p.status === 'pending' && canManage && (
               mode ? (
                 <div className="space-y-3 rounded-2xl border border-border-200 p-4">
                   <label className="block text-sm font-semibold text-heading" htmlFor="decision-text">
@@ -136,7 +139,7 @@ function Detail({ id, onClose, onChanged }: { id: number; onClose: () => void; o
                 </div>
               )
             )}
-            {p.status === 'approved' && (
+            {p.status === 'approved' && canManage && (
               <Link href={`/campaigns/create?proposal=${p.id}`} className="inline-flex rounded-2xl bg-heading px-5 py-3 text-sm font-semibold text-white hover:bg-accent">
                 Créer la campagne à partir de cette demande
               </Link>
@@ -155,6 +158,7 @@ function Detail({ id, onClose, onChanged }: { id: number; onClose: () => void; o
 
 export default function CampaignProposalsPage() {
   const router = useRouter();
+  const { canManage } = useDomainAccess('campaigns');
   const [search, setSearch] = useState('');
   const [values, setValues] = useState<FilterValues>(EMPTY);
   const [sort, setSort] = useState('recent');
@@ -259,7 +263,7 @@ export default function CampaignProposalsPage() {
                   <td className="px-5 py-4 text-body">{dt(p.created_at)}</td>
                   <td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${BADGE[p.status as Status].className}`}>{BADGE[p.status as Status].label}</span></td>
                   <td className="px-5 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                    {p.status === 'approved' ? (
+                    {p.status === 'approved' && canManage ? (
                       <Link href={`/campaigns/create?proposal=${p.id}`} className="rounded-full bg-heading px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent">Créer la campagne</Link>
                     ) : p.status === 'created' && p.campaign_id ? (
                       <Link href={`/campaigns/${p.campaign_id}`} className="text-xs font-semibold text-accent hover:underline">Voir la campagne</Link>
@@ -286,7 +290,7 @@ export default function CampaignProposalsPage() {
   );
 }
 
-CampaignProposalsPage.authenticate = { permissions: adminOnly };
+CampaignProposalsPage.authenticate = { permissions: adminAndTeam, domain: 'campaigns' };
 CampaignProposalsPage.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

@@ -5,7 +5,8 @@ import { toast } from 'react-toastify';
 import Layout from '@/components/layouts/admin';
 import Card from '@/components/common/card';
 import EdotoFilterBar, { FilterDef, FilterValues } from '@/components/filters/edoto-filter-bar';
-import { adminOnly } from '@/utils/auth-utils';
+import { adminAndTeam } from '@/utils/auth-utils';
+import { useDomainAccess } from '@/utils/team-access';
 import { apiCall, apiUpload } from '@/components/campaign/campaign-api';
 
 interface SponsorRow {
@@ -38,6 +39,9 @@ const STATUS: Record<SponsorRow['account_status'], { label: string; className: s
 
 // Sponsors et leur espace (compte créé sur invitation ; le sponsor choisit son mot de passe via le lien reçu)
 export default function SponsorsPage() {
+  // Équipe (étape 5) : « Gérer » invite, change le logo et la visibilité ; le lien vers les demandes suit l'accès Campagnes
+  const { canManage } = useDomainAccess('sponsors');
+  const campaigns = useDomainAccess('campaigns');
   const [rows, setRows] = useState<SponsorRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -208,7 +212,9 @@ export default function SponsorsPage() {
                     </td>
                     <td className="px-6 py-4">{s.campaigns_count}</td>
                     <td className="px-6 py-4">
-                      {s.proposals_count === 0 ? <span className="text-body">Aucune</span> : (
+                      {s.proposals_count === 0 ? <span className="text-body">Aucune</span> : !campaigns.canView ? (
+                        <span className="text-heading">{s.proposals_count}{s.proposals_pending > 0 && <span className="ms-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">{s.proposals_pending} en attente</span>}</span>
+                      ) : (
                         <Link href={`/campaign-proposals?sponsor=${s.id}`} className="text-heading hover:text-accent">
                           {s.proposals_count}{s.proposals_pending > 0 && <span className="ms-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">{s.proposals_pending} en attente</span>}
                         </Link>
@@ -224,7 +230,7 @@ export default function SponsorsPage() {
                             <span className="text-[11px] text-body">Aucun logo</span>
                           )}
                         </div>
-                        <div className="flex flex-col items-start gap-1 text-xs">
+                        {canManage && <div className="flex flex-col items-start gap-1 text-xs">
                           <label className={`cursor-pointer text-heading hover:text-accent ${busyId === s.id ? 'pointer-events-none opacity-50' : ''}`}>
                             {s.logo_url ? 'Remplacer le logo' : 'Ajouter un logo'}
                             <input type="file" accept={LOGO_TYPES.join(',')} className="hidden" onChange={(e) => { uploadLogo(s, e.target.files?.[0]); e.target.value = ''; }} />
@@ -232,10 +238,10 @@ export default function SponsorsPage() {
                           {s.logo_url && (
                             <button type="button" onClick={() => removeLogo(s)} disabled={busyId === s.id} className="text-body hover:text-red-600 disabled:opacity-50">Retirer le logo</button>
                           )}
-                        </div>
+                        </div>}
                       </div>
                       <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-heading">
-                        <input type="checkbox" checked={s.show_publicly} disabled={busyId === s.id} onChange={() => toggleVisibility(s)} />
+                        <input type="checkbox" checked={s.show_publicly} disabled={!canManage || busyId === s.id} onChange={() => toggleVisibility(s)} />
                         Nom et logo affichés
                       </label>
                     </td>
@@ -245,7 +251,7 @@ export default function SponsorsPage() {
                       {s.activated_at && <div className="mt-1 text-xs text-body">depuis le {new Date(s.activated_at).toLocaleDateString('fr-FR')}</div>}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      {s.account_status !== 'active' && (
+                      {s.account_status !== 'active' && canManage && (
                         <button
                           onClick={() => invite(s)}
                           disabled={busyId === s.id}
@@ -266,7 +272,7 @@ export default function SponsorsPage() {
   );
 }
 
-SponsorsPage.authenticate = { permissions: adminOnly };
+SponsorsPage.authenticate = { permissions: adminAndTeam, domain: 'sponsors' };
 SponsorsPage.Layout = Layout;
 
 export const getStaticProps = async ({ locale }: any) => ({

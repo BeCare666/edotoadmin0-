@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import Card from '@/components/common/card';
 import { apiCall, apiUpload } from '@/components/campaign/campaign-api';
+import { useDomainAccess } from '@/utils/team-access';
 
 // Image du hero de la page d'accueil (02/12/2026) : API GET /site-hero,
 // POST et DELETE /admin/site-hero/desktop|mobile. Image vide = image d'origine du site.
@@ -27,10 +28,11 @@ const SLOTS: { key: Slot; title: string; detail: string; original: string }[] = 
   },
 ];
 
-function SlotCard({ slot, url, busy, onUpload, onRemove }: {
+function SlotCard({ slot, url, busy, canManage, onUpload, onRemove }: {
   slot: (typeof SLOTS)[number];
   url: string | null;
   busy: boolean;
+  canManage: boolean;
   onUpload: (file?: File) => void;
   onRemove: () => void;
 }) {
@@ -51,7 +53,7 @@ function SlotCard({ slot, url, busy, onUpload, onRemove }: {
         className="hidden"
         onChange={(e) => { onUpload(e.target.files?.[0]); e.target.value = ''; }}
       />
-      <div className="mt-4 flex flex-wrap gap-2">
+      {canManage && <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => input.current?.click()}
           className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
           {busy ? 'Envoi…' : url ? 'Changer l’image' : 'Choisir une image'}
@@ -62,7 +64,7 @@ function SlotCard({ slot, url, busy, onUpload, onRemove }: {
             Rétablir l’image d’origine
           </button>
         )}
-      </div>
+      </div>}
     </Card>
   );
 }
@@ -71,6 +73,8 @@ export default function SiteHeroForm() {
   const [hero, setHero] = useState<Hero | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Slot | null>(null);
+  // Équipe (étape 5) : « Gérer » change les images ; « Voir » les consulte
+  const { canManage } = useDomainAccess('appearance');
 
   const fill = (d: any) => setHero({ desktop_url: d?.desktop_url ?? null, mobile_url: d?.mobile_url ?? null, updated_at: d?.updated_at ?? null });
 
@@ -127,6 +131,7 @@ export default function SiteHeroForm() {
             <SlotCard
               key={s.key}
               slot={s}
+              canManage={canManage}
               url={s.key === 'desktop' ? hero.desktop_url : hero.mobile_url}
               busy={busy === s.key}
               onUpload={(f) => upload(s.key, f)}

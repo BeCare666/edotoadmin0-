@@ -8,6 +8,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { useTranslation } from 'next-i18next';
 import { Config } from '@/config';
 import Link from '@/components/ui/link';
+import { adminAndTeam } from '@/utils/auth-utils';
 
 export default function UpdateProductPage() {
   const { query, locale } = useRouter();
@@ -37,6 +38,8 @@ export default function UpdateProductPage() {
     </>
   );
 }
+// Équipe (étape 5) : modification avec l'accès Boutique et produits « Gérer »
+UpdateProductPage.authenticate = { permissions: adminAndTeam, domain: 'shop', level: 'manage' };
 UpdateProductPage.Layout = Layout;
 
 export const getServerSideProps = async ({ locale }: any) => ({
