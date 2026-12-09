@@ -293,6 +293,11 @@ export const siteSettings = {
             label: 'text-audit-log',
             icon: 'TransactionsIcon',
           },
+          {
+            href: Routes.healthLog || '#',
+            label: 'text-health-log',
+            icon: 'TransactionsIcon',
+          },
           // B8 (30/10/2026) : « Vendeurs » retiré du menu : aucun compte vendeur et inscription des vendeurs fermée
           // (SELLER_SIGNUP_OPEN côté API). Pages gardées (users/vendors) ; remettre ce bloc à la réouverture.
           {

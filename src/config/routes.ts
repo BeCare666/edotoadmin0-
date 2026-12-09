@@ -140,6 +140,8 @@ export const Routes = {
   team: '/team',
   // Journal (09/12/2026, étape 7) : qui a fait quoi et quand ; super admin seulement
   auditLog: '/journal',
+  // Journal santé (09/12/2026) : ouvertures de dossiers de santé ; super admin seulement
+  healthLog: '/journal-sante',
   vendorList: '/users/vendors',
   pendingVendorList: '/users/vendors/pending',
   customerList: '/users/customer',
