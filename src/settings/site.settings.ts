@@ -287,6 +287,12 @@ export const siteSettings = {
             label: 'text-team',
             icon: 'AdminListIcon',
           },
+          // Étape 7 (09/12/2026) : absent de la table des pages de l'équipe, donc caché à un membre
+          {
+            href: Routes.auditLog || '#',
+            label: 'text-audit-log',
+            icon: 'TransactionsIcon',
+          },
           // B8 (30/10/2026) : « Vendeurs » retiré du menu : aucun compte vendeur et inscription des vendeurs fermée
           // (SELLER_SIGNUP_OPEN côté API). Pages gardées (users/vendors) ; remettre ce bloc à la réouverture.
           {

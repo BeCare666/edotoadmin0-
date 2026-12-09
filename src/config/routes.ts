@@ -138,6 +138,8 @@ export const Routes = {
   },
   // Équipe (08/12/2026) : remplace « Administrateurs »
   team: '/team',
+  // Journal (09/12/2026, étape 7) : qui a fait quoi et quand ; super admin seulement
+  auditLog: '/journal',
   vendorList: '/users/vendors',
   pendingVendorList: '/users/vendors/pending',
   customerList: '/users/customer',
